@@ -1,7 +1,7 @@
 # Tests and builds on every push and pull request. See PLAN-developer.md, R2.
 #  - PassCore and vsp tests, including the SSH agent against real OpenSSH (ssh-add, ssh-keygen -Y sign, ssh to a
 #    throwaway sshd on localhost, a signed git commit), the MCP tools, and longer fuzzing of the agent parser.
-#  - The iPhone and Mac apps build, unsigned.
+#  - The Mac app builds, unsigned.
 #  - On version tags, the Mac release script's dry run (an unsigned DMG, kept as an artifact).
 name: CI
 
@@ -67,9 +67,6 @@ jobs:
           - name: Mac
             scheme: VaultSpecPassMac
             destination: generic/platform=macOS
-          - name: iPhone
-            scheme: VaultSpecPass
-            destination: generic/platform=iOS Simulator
     steps:
       - uses: actions/checkout@v4
       - name: Newest Xcode on the runner
