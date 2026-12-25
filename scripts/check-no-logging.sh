@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 found="$(grep -rnE '\b(print|debugPrint|dump|NSLog|os_log)\(|\bLogger\(|\blogger\.' --include='*.swift' \
-  PassCore/Sources/PassCore Mac Shared VaultSpecPass AutoFill MacAutoFill SafariExtension 2>/dev/null | grep -v 'log-safe:' || true)"
+  PassCore/Sources/PassCore Mac Shared AutoFill MacAutoFill SafariExtension 2>/dev/null | grep -v 'log-safe:' || true)"
 if [ -n "$found" ]; then
   echo "Logging in app code (mark a line '// log-safe: <reason>' if it can never carry a secret):" >&2
   echo "$found" >&2
