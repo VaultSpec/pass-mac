@@ -6,3 +6,6 @@ build/
 .build/
 .swiftpm/
 scripts/dmg/background*.png
+scripts/release-mac-linux.sh
+scripts/release_mac.py
+scripts/dmg/linux/

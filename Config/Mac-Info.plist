@@ -14,11 +14,11 @@
 		</dict>
 	</array>
 	<!-- Automatic updates (Sparkle): the feed, and the public half of the EdDSA key every update is signed with.
-	     The private key is in the release Mac's login Keychain (generate_keys account "vaultspec-pass"). -->
+	     Changed after 1.8, with the feed: 1.8 reads appcast.xml, signed with the old key. The private keys are never in the repository. -->
 	<key>SUFeedURL</key>
-	<string>https://vaultspec.me/pass/appcast.xml</string>
+	<string>https://vaultspec.me/pass/appcast-2.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>l2LuciYRpUqlVgRgFVDov8yfUC9YYAwGw623wYQyM9k=</string>
+	<string>LQrxtOzD9ecr5F4Tslx6Crig29/sm3EVCURTt7gGKMg=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUVerifyUpdateBeforeExtraction</key>
