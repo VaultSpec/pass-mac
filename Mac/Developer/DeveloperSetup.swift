@@ -1,6 +1,7 @@
 import AppKit
 import Observation
 import PassCore
+import VaultSpecPassCore
 
 /// Git signing, ssh setup checks and the GitHub test, for Settings ▸ Developer and the setup assistant.
 @Observable
@@ -26,24 +27,36 @@ final class DeveloperSetup {
 
     func outcome(for job: Job) -> Outcome? { outcome?.job == job ? outcome : nil }
 
-    let signing = GitSigning(
-        socketPath: SSHAgentService.socketPath,
-        supportDirectory: URL.applicationSupportDirectory.appending(path: "VaultSpec Pass", directoryHint: .isDirectory)
-    )
+    /// pass-core signs commits: its script and remembered settings are in ~/Library/Application Support/VaultSpec Pass,
+    /// where earlier versions kept them.
+    private var core: PassApp { AppServices.shared.store.app }
+    private static let previousSigning = URL.applicationSupportDirectory.appending(path: "VaultSpec Pass/previous-git-signing.json")
 
     func refresh() {
         let config = SSHAgentService.sshConfig
         usesPass = config.usesPass
         otherAgent = config.otherAgent
         let other = otherAgent
-        let signing = signing
+        let core = core
         Task {
-            let (status, keys) = await Task.detached { () -> (GitSigning.Status?, [String]) in
-                (try? signing.status(), other.map(SSHConfigFile.publicKeys(inAgent:)) ?? [])
+            let (info, keys) = await Task.detached { () -> (GitSigningInfo, [String]) in
+                (core.gitSigningStatus(), other.map(SSHConfigFile.publicKeys(inAgent:)) ?? [])
             }.value
-            if let status { git = status }
+            git = Self.status(info)
             otherAgentKeys = keys
         }
+    }
+
+    private static func status(_ info: GitSigningInfo) -> GitSigning.Status {
+        var status = GitSigning.Status.off
+        guard info.gitInstalled else { return status }
+        status.enabled = info.enabled
+        status.signsTags = info.signsTags
+        status.publicKey = info.publicKey
+        status.email = info.email
+        status.otherSetup = info.enabled ? nil : info.otherSetup
+        status.restoresPrevious = FileManager.default.fileExists(atPath: previousSigning.path)
+        return status
     }
 
     var otherAgentName: String? { otherAgent.map(SSHConfigFile.agentName) }
@@ -99,17 +112,22 @@ final class DeveloperSetup {
     // MARK: Git
 
     func setGitSigning(_ on: Bool, publicKey: String?, signTags: Bool) {
-        run(.git) { [signing] in
+        run(.git) { [core] in
             try await Task.detached {
-                if on, let publicKey { try signing.enable(publicKey: publicKey, signTags: signTags) } else { try signing.disable() }
+                do {
+                    if on, let publicKey { _ = try core.enableGitSigning(publicKey: publicKey, signTags: signTags) } else { _ = try core.disableGitSigning() }
+                } catch {
+                    throw Failure(SSHAgentService.message(error))
+                }
             }.value
             return on ? "Git signs your commits\(signTags ? " and tags" : "") with this key." : nil
         }
     }
 
     func testSigning(publicKey: String) {
-        run(.test) { [signing] in
-            try await signing.test(publicKey: publicKey)
+        run(.test) { [core] in
+            // ssh-keygen asks this app's own agent, whose prompt needs the main thread: wait elsewhere.
+            if let problem = await Task.detached(operation: { core.testGitSigning(publicKey: publicKey) }).value { throw Failure(problem) }
             return "Signed and checked a test message."
         }
     }
@@ -122,9 +140,9 @@ final class DeveloperSetup {
             guard let vault = store.vaults.first(where: { $0.id == store.selectedVaultID && $0.canEdit })
                     ?? store.vaults.first(where: \.canEdit) else { throw Failure("There's no vault you can add items to.") }
             let comment = "\(NSUserName())@\(Host.current().localizedName ?? "Mac")"
-            let pair = try await Task.detached { try SSHKeys.generate(.ed25519, comment: comment) }.value
+            let pair = await Task.detached { generateSshKey(comment: comment) }.value
             let payload = ItemPayload(type: .sshKey).edited(
-                title: name, values: ["private_key": pair.privateKey, "public_key": pair.publicKey, "key_type": pair.keyType],
+                title: name, values: ["private_key": pair.privateKey, "public_key": pair.publicKey, "key_type": "ssh-ed25519"],
                 urls: [], notes: "", favorite: false, customFields: [])
             try await store.save(payload, existing: nil, vaultID: vault.id)
             return "Created “\(name)” in \(vault.name)."
@@ -133,7 +151,7 @@ final class DeveloperSetup {
 
     // MARK: Helpers
 
-    struct Failure: LocalizedError {
+    nonisolated struct Failure: LocalizedError {
         let errorDescription: String?
         init(_ message: String) { errorDescription = message }
     }
