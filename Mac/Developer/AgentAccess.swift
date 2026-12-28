@@ -2,109 +2,74 @@ import AppKit
 import LocalAuthentication
 import Observation
 import PassCore
-import Security
+import VaultSpecPassCore
 
-/// Agent access: the grants you've given, the approvals in force, and the activity log. Answers `vsp mcp`.
-///
-/// Grants live in the data protection Keychain, which only apps signed by this team can write: a file or a
-/// preference could be edited by the very agent it limits. Changing them asks for Touch ID.
+/// Agent access, kept and enforced by pass-core: the grants you've given, the agents that have connected, and the
+/// activity log, in the sealed vault cache. Changing what agents may have asks for Touch ID (or the Mac password)
+/// here first. This is the views' copy, read again whenever the core says something changed.
 @Observable
 final class AgentAccess {
     private(set) var state = AgentState()
     private(set) var events: [AgentEvent] = []
-    /// Set when grants can't be kept in the Keychain: they're then gone when Pass quits.
     private(set) var storageError: String?
-    /// The programs that started the agents connected now. What they run in a terminal isn't you typing.
-    @ObservationIgnored private(set) var processes: [UUID: pid_t] = [:]
-    /// Agents connected now.
-    private(set) var connected: [UUID: AgentClient] = [:]
 
     static let maxEvents = 500
 
     @ObservationIgnored private weak var store: PassStore?
-    @ObservationIgnored private var approvals = AgentApprovals()
-    /// Prompts show one at a time, whichever agent asks.
-    @ObservationIgnored private var lastPrompt: Task<Void, Never>?
-    /// Locked, and unlocked again: an approval asked for before doesn't count after.
-    @ObservationIgnored private var lockCount = 0
-    /// The account the grants belong to.
-    @ObservationIgnored private var loadedFor: String?
+    @ObservationIgnored private weak var control: ControlService?
+    /// The core's ID of each grant shown (new grants use the Swift one).
+    @ObservationIgnored private var coreIDs: [UUID: String] = [:]
 
-    func attach(_ store: PassStore) {
+    func attach(_ store: PassStore, control: ControlService) {
         self.store = store
-        load()
+        self.control = control
     }
 
-    /// Demo vaults keep everything in memory, so they never touch your real grants.
-    private var persists: Bool { store?.isDemo == false }
+    private var app: PassApp? { store?.app }
 
-    // MARK: Storage
-
-    private func load() {
-        guard persists else { return }
-        events = EncryptedLog.read("agent-activity") ?? []
-        if let data = Keychain.read(.agentState), let saved = try? JSONDecoder().decode(Saved.self, from: data) {
-            state = saved.state
-            loadedFor = saved.account
-        }
-    }
-
-    /// Grants name vaults of one account: another account starts with none.
-    private struct Saved: Codable { var account: String; var state: AgentState }
-
-    /// Only while unlocked: before that the account, or the saved grants, may not be known, and must not be replaced.
-    private func save() {
-        guard persists, let store, store.phase == .unlocked, !store.email.isEmpty else { return }
-        do {
-            try Keychain.save(try JSONEncoder().encode(Saved(account: store.email, state: state)), as: .agentState)
-            loadedFor = store.email
-            storageError = nil
-        } catch {
-            storageError = "Access can't be saved, so it lasts until Pass quits: \(error.localizedDescription)"
-        }
-    }
-
-    func phaseChanged() {
-        guard let store else { return }
-        if store.phase != .unlocked {
-            approvals.endAll()
-            lockCount += 1
-        } else {
-            // The Keychain can be unreadable at launch; by now it isn't.
-            if state.grants.isEmpty { load() }
-            checkAccount()
-        }
-        if case .welcome = store.phase {
+    func refresh() {
+        guard let store, store.phase == .unlocked, !store.isDemo else {
             state = AgentState()
             events = []
-            loadedFor = nil
+            return
+        }
+        bringOver(store)
+        let app = store.app
+        var next = AgentState()
+        coreIDs = [:]
+        next.grants = ((try? app.agentGrants()) ?? []).map { row in
+            let id = UUID(uuidString: row.id) ?? UUID()
+            coreIDs[id] = row.id
+            var grant = AgentGrant(vaultID: row.vaultId, itemID: row.itemId, clients: row.clients.isEmpty ? nil : Set(row.clients),
+                                   write: row.write, approval: AgentApproval(row.approval))
+            grant.id = id
+            return grant
+        }
+        next.developmentVaults = Set((try? app.developmentVaults()) ?? [])
+        next.clients = ((try? app.agentClients()) ?? []).map { AgentClient(key: $0.key, name: $0.name, verified: $0.recognised, detail: $0.detail) }
+        state = next
+        events = ((try? app.agentActivity()) ?? []).prefix(Self.maxEvents).map {
+            AgentEvent(date: ControlService.date($0.date), client: $0.client, action: $0.action, item: $0.item, fields: $0.fields, allowed: $0.allowed)
         }
     }
 
-    private func checkAccount() {
-        guard persists, let store, let loadedFor, loadedFor != store.email, !store.email.isEmpty else { return }
-        state = AgentState()
-        events = []
-        save()
-        writeLog()
-    }
+    /// Earlier versions kept the grants in the Keychain; the core keeps them in the vault cache. Once, for this
+    /// account, and never over what the core already has.
+    private struct Kept: Codable { var account: String; var state: AgentState }
 
-    private func writeLog() {
-        if persists { EncryptedLog.write(events, "agent-activity") }
-    }
-
-    private func log(_ client: AgentClient, _ plan: AgentPlan, allowed: Bool) {
-        for target in plan.targets {
-            events.insert(AgentEvent(client: client.name, action: plan.verb, item: "\(target.name) (\(target.vault))", fields: target.fields,
-                                     allowed: allowed), at: 0)
+    private func bringOver(_ store: PassStore) {
+        guard let data = Keychain.read(.agentState) else { return }
+        if let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.account == store.email {
+            let grants = kept.state.grants.map { Self.row($0, id: $0.id.uuidString) }
+            let clients = kept.state.clients.map { AgentClientRow(key: $0.key, name: $0.name, recognised: $0.verified, detail: $0.detail, connected: false) }
+            guard (try? store.app.importAgentAccess(grants: grants, developmentVaults: kept.state.developmentVaults.sorted(), clients: clients)) != nil else { return }
         }
-        if events.count > Self.maxEvents { events.removeLast(events.count - Self.maxEvents) }
-        writeLog()
+        _ = Keychain.delete(.agentState)
     }
 
-    func clearLog() {
-        events = []
-        writeLog()
+    private static func row(_ grant: AgentGrant, id: String) -> AgentGrantRow {
+        AgentGrantRow(id: id, vaultId: grant.vaultID, itemId: grant.itemID, vaultName: "", itemTitle: nil,
+                      clients: grant.clients.map { $0.sorted() } ?? [], write: grant.write, approval: grant.approval.core)
     }
 
     // MARK: Changing access (always by you)
@@ -115,216 +80,69 @@ final class AgentAccess {
         return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
     }
 
+    private func saving(_ work: () throws -> Void) {
+        do {
+            try work()
+            storageError = nil
+        } catch {
+            storageError = "That couldn't be saved: \(SSHAgentService.message(error))"
+        }
+        control?.refresh()
+    }
+
     func saveGrant(_ grant: AgentGrant, name: String) async -> Bool {
-        checkAccount()
         guard await confirm("let agents \(grant.write ? "read and change" : "read") “\(AgentPlan.clean(name, 60))”"),
-              store?.phase == .unlocked else { return false }
-        if let index = state.grants.firstIndex(where: { $0.id == grant.id }) { state.grants[index] = grant } else { state.grants.append(grant) }
-        approvals.endAll()
-        save()
-        return true
+              let app, store?.phase == .unlocked else { return false }
+        var saved = false
+        saving {
+            _ = try app.saveAgentGrantConfirmed(grant: Self.row(grant, id: coreIDs[grant.id] ?? grant.id.uuidString))
+            saved = true
+        }
+        return saved
     }
 
     /// Removing an item's grant can widen access when its vault has one too, so that asks.
     func remove(_ grant: AgentGrant) async {
-        if grant.itemID != nil, state.grants.contains(where: { $0.itemID == nil && $0.vaultID == grant.vaultID }) {
+        guard let app, let id = coreIDs[grant.id] else { return }
+        if (try? app.agentGrantRemovalNeedsPassword(id: id)) ?? true {
             guard await confirm("remove this item's own rule, so its vault's access applies to it") else { return }
         }
-        state.grants.removeAll { $0.id == grant.id }
-        approvals.endAll()
-        save()
+        saving { try app.removeAgentGrantConfirmed(id: id) }
     }
 
     func setDevelopment(_ vaultID: String, _ on: Bool, name: String) async {
+        guard let app else { return }
         if on {
             guard await confirm("mark “\(AgentPlan.clean(name, 60))” as a development vault, where agents can be allowed without asking") else { return }
-            state.developmentVaults.insert(vaultID)
-        } else {
-            state.developmentVaults.remove(vaultID)
         }
-        approvals.endAll()
-        save()
+        saving { try app.setDevelopmentVaultConfirmed(vaultId: vaultID, on: on) }
     }
 
-    func endApprovals() { approvals.endAll(); lockCount += 1 }
+    /// Ends the approvals given so far (agents' and terminals').
+    func endApprovals() { control?.endAllSessions() }
 
-    // MARK: Requests
+    func clearLog() {
+        events = []
+        try? app?.clearAgentActivity()
+    }
+}
 
-    /// `agentHello`: works out who started this vsp.
-    func connect(_ peer: ControlPeer) {
-        let client = Self.client(of: peer)
-        connected[peer.connection] = client
-        // `vsp mcp` typed into a terminal doesn't make the terminal an agent.
-        if let process = Self.process(of: peer), !Self.isTerminal(process) { processes[peer.connection] = process.pid }
-        if !state.clients.contains(client) {
-            state.clients.removeAll { $0.key == client.key }
-            state.clients.append(client)
-            if state.clients.count > 50 { state.clients.removeFirst(state.clients.count - 50) }
-            save()
+extension AgentApproval {
+    nonisolated init(_ a: AgentApprovalChoice) {
+        switch a {
+        case .each: self = .each
+        case .session: self = .session
+        case .hours(let hours): self = .hours(Int(hours))
+        case .whileUnlocked: self = .whileUnlocked
         }
     }
 
-    func disconnect(_ connection: UUID) {
-        connected[connection] = nil
-        processes[connection] = nil
-        approvals.end(connection)
-    }
-
-    func answer(_ request: Control.Request, _ peer: ControlPeer) async throws -> Control.Result {
-        guard let store, let client = connected[peer.connection] else { throw Control.Failure(.notAllowed, "Say hello first.") }
-        switch store.phase {
-        case .unlocked: break
-        case .locked: try await unlock(peer, client)
-        default: throw Control.Failure(.signedOut, "VaultSpec Pass isn't signed in on this Mac.")
-        }
-        checkAccount()
-        let params = request.params
-        let plan = try data(client).plan(request.method, params)
-        if !plan.free { try await approve(plan, client, peer, params) }
-        // The vault or the rules may have changed while you were deciding: what runs must be what you saw.
-        let agent = data(client)
-        guard store.phase == .unlocked, try agent.plan(request.method, params) == plan else {
-            throw Control.Failure(.failed, "The item or its access changed meanwhile. Try again.")
-        }
-        let everything = ControlData(vaults: store.vaults, items: store.items)
-        switch try agent.perform(request.method, params, everything: everything) {
-        case .result(var result):
-            // A path or a command is vsp's business; the app sends only what was approved.
-            result.status = nil
-            for item in everything.handedOver(params, result) { store.report(.used, item) }
-            return result
-        case .save(let existing, let vaultID, let payload, var result):
-            let saved = try await store.save(payload, existing: existing, vaultID: vaultID)
-            let row = ControlData(vaults: store.vaults, items: store.items).rowOf(saved)
-            // Only its name: the other values weren't asked for.
-            result.item = Control.ItemDetail(row: row, fields: [], variables: nil, urls: [])
-            return result
+    nonisolated var core: AgentApprovalChoice {
+        switch self {
+        case .each: .each
+        case .session: .session
+        case .hours(let n): .hours(hours: UInt32(clamping: n))
+        case .whileUnlocked: .whileUnlocked
         }
     }
-
-    private func data(_ client: AgentClient) -> AgentData {
-        AgentData(state: state, client: client, data: ControlData(vaults: store?.vaults ?? [], items: store?.items ?? []))
-    }
-
-    /// Unlocking lets Pass look; it isn't an approval of what the agent asked for.
-    private func unlock(_ peer: ControlPeer, _ client: AgentClient) async throws {
-        guard let store else { return }
-        guard !state.grants.isEmpty else { throw Control.Failure(.notFound, "Nothing is shared with agents.") }
-        try await inTurn {
-            if store.phase == .unlocked { return }
-            guard !self.approvals.blocked(peer.connection) else { throw Self.refused }
-            let reason = "unlock, so \(AgentPlan.clean(client.name, 40)) can ask for what you've shared with agents"
-            guard store.biometricsEnabled, (try? await store.unlockWithBiometrics(reason: reason)) != nil, store.phase == .unlocked else {
-                self.approvals.denied(peer.connection)
-                throw Control.Failure(.locked, "VaultSpec Pass is locked. Ask the user to unlock it, then try again.")
-            }
-        }
-    }
-
-    private static let refused = Control.Failure(.denied, "The user refused several requests, so Pass won't ask again for this connection. Tell the user what you need.")
-
-    private func approve(_ plan: AgentPlan, _ client: AgentClient, _ peer: ControlPeer, _ params: Control.Params) async throws {
-        func covered() -> Bool {
-            !plan.alwaysAsks && plan.targets.allSatisfy { target in
-                approvals.covers(.init(target: target.key, write: plan.write), target.approval, client: client, connection: peer.connection)
-            }
-        }
-        try await inTurn {
-            if covered() { self.log(client, plan, allowed: true); return }
-            guard !self.approvals.blocked(peer.connection) else { throw Self.refused }
-            let before = self.lockCount
-            let allowed = await self.ask(plan.prompt(client: client, reason: params.agent?.reason, detail: params.agent?.detail))
-            // Locked, signed out or gone while the prompt was up: the answer no longer counts.
-            let current = allowed && before == self.lockCount && self.store?.phase == .unlocked && self.connected[peer.connection] != nil
-            self.log(client, plan, allowed: current)
-            guard current else {
-                if !allowed { self.approvals.denied(peer.connection) }
-                throw Control.Failure(.denied, "Not approved.")
-            }
-            if !plan.alwaysAsks {
-                for target in plan.targets {
-                    self.approvals.record(.init(target: target.key, write: plan.write), target.approval, client: client, connection: peer.connection)
-                }
-            }
-        }
-    }
-
-    private func ask(_ text: String) async -> Bool {
-        #if DEBUG
-        // Automated checks against the demo vault only; never compiled into a release.
-        if store?.isDemo == true, ProcessInfo.processInfo.arguments.contains("-approveDemoAgents") { return true }
-        #endif
-        let context = LAContext()
-        context.localizedCancelTitle = "Deny"
-        return (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: text)) ?? false
-    }
-
-    private func inTurn(_ work: @escaping () async throws -> Void) async throws {
-        let previous = lastPrompt
-        let task = Task { () -> Swift.Result<Void, any Error> in
-            await previous?.value
-            do { try await work(); return .success(()) } catch { return .failure(error) }
-        }
-        lastPrompt = Task { _ = await task.value }
-        try await task.value.get()
-    }
-
-    // MARK: Who is asking
-
-    /// The first program above vsp that isn't a shell, and who signed it. This names the app honestly; it isn't
-    /// what keeps a hostile program out, since that could drive an allowed app. Your approval is.
-    static func client(of peer: ControlPeer) -> AgentClient {
-        process(of: peer).map(describe) ?? AgentClient(key: "unknown", name: "An unknown app", verified: false, detail: "")
-    }
-
-    private static func process(of peer: ControlPeer) -> ControlPeer.Ancestor? {
-        peer.ancestors.first { !["sh", "bash", "zsh", "fish", "login", "env"].contains($0.name) }
-    }
-
-    /// The connected agent among these programs.
-    func name(amongst ancestors: [ControlPeer.Ancestor]) -> String? {
-        processes.first { entry in ancestors.contains { $0.pid == entry.value } }.flatMap { connected[$0.key]?.name }
-    }
-
-    private static func isTerminal(_ process: ControlPeer.Ancestor) -> Bool {
-        let names = ["Terminal", "iTerm", "iTerm2", "Ghostty", "kitty", "WezTerm", "Alacritty", "Warp"]
-        return names.contains { process.path?.contains("/\($0).app/") == true } || ["tmux", "screen"].contains(process.name)
-    }
-
-    private static func describe(_ process: ControlPeer.Ancestor) -> AgentClient {
-        let path = process.path ?? process.name
-        let bundle = path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" }
-        let name = bundle.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension } ?? process.name
-        // An interpreter's signature says nothing about the script it's running.
-        let interpreters = ["node", "python", "ruby", "deno", "bun", "java", "perl", "osascript"]
-        let isInterpreter = interpreters.contains { (path as NSString).lastPathComponent.lowercased().hasPrefix($0) }
-        if !isInterpreter, let (team, identifier) = signature(process.pid) {
-            return AgentClient(key: "\(team)/\(identifier)", name: name, verified: true, detail: "\(identifier) · signed by team \(team)")
-        }
-        return AgentClient(key: "path:\(path)", name: name, verified: false, detail: path)
-    }
-
-    private static func signature(_ pid: pid_t) -> (team: String, identifier: String)? {
-        var code: SecCode?
-        guard SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: NSNumber(value: pid)] as CFDictionary, [], &code) == errSecSuccess,
-              let code else { return nil }
-        var requirement: SecRequirement?
-        guard SecRequirementCreateWithString("anchor apple generic" as CFString, [], &requirement) == errSecSuccess,
-              SecCodeCheckValidity(code, [], requirement) == errSecSuccess else { return nil }
-        var staticCode: SecStaticCode?
-        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
-        var info: CFDictionary?
-        guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-              let dict = info as? [String: Any], let team = dict[kSecCodeInfoTeamIdentifier as String] as? String,
-              let identifier = dict[kSecCodeInfoIdentifier as String] as? String else { return nil }
-        return (team, identifier)
-    }
-
-    #if DEBUG
-    /// The demo vault, shared for automated checks: "-approveDemoAgents" with "-demo" only.
-    func shareDemoForTesting() {
-        guard let store, store.isDemo, ProcessInfo.processInfo.arguments.contains("-approveDemoAgents") else { return }
-        state.grants = store.vaults.prefix(1).map { AgentGrant(vaultID: $0.id, write: true) }
-    }
-    #endif
 }

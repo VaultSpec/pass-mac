@@ -1,5 +1,6 @@
 import SwiftUI
 import PassCore
+import VaultSpecPassCore
 
 /// Settings ▸ Developer: the SSH agent, git commit signing and the vsp command line, and agent access (MCP).
 struct DeveloperPane: View {
@@ -140,8 +141,8 @@ struct DeveloperPane: View {
                 .onChange(of: extraAgents) { ExtraAgents.apply() }
                 let sessions = control.activeSessions
                 if !sessions.isEmpty {
-                    ForEach(sessions, id: \.session) { entry in
-                        LabeledContent(entry.session.terminalName ?? "Outside a terminal") {
+                    ForEach(sessions) { entry in
+                        LabeledContent(entry.terminal) {
                             Text("Approved until \(entry.until.formatted(date: .omitted, time: .shortened))")
                                 .foregroundStyle(Color.passMuted)
                         }
@@ -186,8 +187,13 @@ enum ExtraAgents {
         Set(text.split(whereSeparator: { $0 == "," || $0.isWhitespace }).map(String.init))
     }
 
+    static var current: Set<String> { names(Shared.defaults.string(forKey: key) ?? "") }
+    /// The core that answers vsp, once it's started.
+    static weak var core: PassApp?
+
     /// Called at launch and whenever the list changes.
     static func apply() {
-        ControlPeer.extraAgentNames = names(Shared.defaults.string(forKey: key) ?? "")
+        ControlPeer.extraAgentNames = current
+        core?.controlSetExtraAgents(names: current.sorted())
     }
 }

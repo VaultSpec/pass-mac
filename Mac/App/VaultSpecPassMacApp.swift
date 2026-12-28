@@ -110,9 +110,6 @@ final class AppServices {
         control.attach(store)
         reminder.attach(store)
         quickAccess.attach(store)
-        #if DEBUG
-        control.agents.shareDemoForTesting()
-        #endif
     }
 }
 

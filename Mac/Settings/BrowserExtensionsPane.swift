@@ -11,7 +11,7 @@ struct BrowserExtensionsPane: View {
         let browser = control.browser
         Form {
             Section {
-                Toggle(isOn: Binding(get: { browser.enabled }, set: { browser.enabled = $0 })) {
+                Toggle(isOn: Binding(get: { browser.enabled }, set: { browser.setEnabled($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Connect browser extensions")
                         Text("Unlock the VaultSpec Pass extension with Touch ID or your Mac password, and lock it when Pass locks.")
