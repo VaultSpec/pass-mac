@@ -91,7 +91,7 @@ final class AgentAccess {
     }
 
     func saveGrant(_ grant: AgentGrant, name: String) async -> Bool {
-        guard await confirm("let agents \(grant.write ? "read and change" : "read") “\(AgentPlan.clean(name, 60))”"),
+        guard await confirm("let agents \(grant.write ? "read and change" : "read") “\(PromptText.clean(name, 60))”"),
               let app, store?.phase == .unlocked else { return false }
         var saved = false
         saving {
@@ -113,7 +113,7 @@ final class AgentAccess {
     func setDevelopment(_ vaultID: String, _ on: Bool, name: String) async {
         guard let app else { return }
         if on {
-            guard await confirm("mark “\(AgentPlan.clean(name, 60))” as a development vault, where agents can be allowed without asking") else { return }
+            guard await confirm("mark “\(PromptText.clean(name, 60))” as a development vault, where agents can be allowed without asking") else { return }
         }
         saving { try app.setDevelopmentVaultConfirmed(vaultId: vaultID, on: on) }
     }

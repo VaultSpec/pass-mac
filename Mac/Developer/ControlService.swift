@@ -243,7 +243,7 @@ final class ControlService {
     static func allowedClient() -> AllowedClient {
         var paths: Set<String> = [AllowedClient.real(bundledCLI.path)]
         #if DEBUG
-        // Debug builds: a vsp built with `swift build` can be allowed with -allowVSP <path>.
+        // Debug builds: a vsp built from pass-core (cargo build -p vsp) can be allowed with -allowVSP <path>.
         let args = ProcessInfo.processInfo.arguments
         if let index = args.firstIndex(of: "-allowVSP"), index + 1 < args.count { paths.insert(AllowedClient.real(args[index + 1])) }
         #endif
@@ -390,4 +390,20 @@ private nonisolated final class OnMainBox<T>: @unchecked Sendable { var value: T
 nonisolated struct ControlRef: @unchecked Sendable {
     weak var value: ControlService?
     init(_ value: ControlService) { self.value = value }
+}
+
+/// Names shown in a Touch ID or password prompt.
+enum PromptText {
+    /// One line, no control or direction-changing characters, no quotes that could end ours early.
+    nonisolated static func clean(_ text: String, _ limit: Int) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .privateUse: out.append(" ")
+            default: out.append("“”\"".unicodeScalars.contains(scalar) ? "'" : scalar)
+            }
+        }
+        let line = String(out).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return line.count > limit ? String(line.prefix(limit - 1)) + "…" : line
+    }
 }

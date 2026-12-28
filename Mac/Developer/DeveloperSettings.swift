@@ -193,7 +193,6 @@ enum ExtraAgents {
 
     /// Called at launch and whenever the list changes.
     static func apply() {
-        ControlPeer.extraAgentNames = current
         core?.controlSetExtraAgents(names: current.sorted())
     }
 }

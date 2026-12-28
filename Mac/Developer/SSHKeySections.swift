@@ -64,7 +64,7 @@ struct SSHKeySections: View {
                 ForEach(store.vaults) { vault in
                     Toggle(vault.name, isOn: Binding(get: { !agent.settings.hiddenVaults.contains(vault.id) }, set: { on in
                         Task {
-                            await agent.change("offer SSH keys from “\(AgentPlan.clean(vault.name, 60))”", stricter: !on) {
+                            await agent.change("offer SSH keys from “\(PromptText.clean(vault.name, 60))”", stricter: !on) {
                                 if on { $0.hiddenVaults.remove(vault.id) } else { $0.hiddenVaults.insert(vault.id) }
                             }
                         }
@@ -125,12 +125,12 @@ struct SSHKeySections: View {
         if open {
             Toggle("Use with the SSH agent", isOn: Binding(get: { !rule.off }, set: { on in
                 Task {
-                    await agent.change("let ssh use “\(AgentPlan.clean(key.title, 60))”", stricter: !on) { $0.keys[key.id, default: .init()].off = !on }
+                    await agent.change("let ssh use “\(PromptText.clean(key.title, 60))”", stricter: !on) { $0.keys[key.id, default: .init()].off = !on }
                 }
             }))
             ApprovalPicker(label: "Ask for approval", choice: rule.approval, inherit: true) { new in
                 Task {
-                    await agent.change("change how often “\(AgentPlan.clean(key.title, 60))” asks", stricter: new == .everyTime) {
+                    await agent.change("change how often “\(PromptText.clean(key.title, 60))” asks", stricter: new == .everyTime) {
                         $0.keys[key.id, default: .init()].approval = new
                     }
                 }
