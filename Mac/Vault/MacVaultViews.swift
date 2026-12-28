@@ -35,14 +35,14 @@ struct MacVaultEditor: View {
                 .controlSize(.large)
                 .onSubmit(save)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Icon").foregroundStyle(.secondary)
+                Text("Icon").foregroundStyle(Color.passMuted)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 8), count: 6), spacing: 8) {
                     ForEach(VaultIcon.all, id: \.name) { choice in
                         Button { icon = choice.name } label: {
                             PassGlyph.icon(choice.icon).view(size: 16)
                                 .frame(width: 44, height: 44)
                                 .foregroundStyle(icon == choice.name ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                                .background(icon == choice.name ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary),
+                                .background(icon == choice.name ? AnyShapeStyle(Color(hex: 0x24448A)) : AnyShapeStyle(Color.passRaised),
                                             in: .rect(cornerRadius: 10))
                         }
                         .buttonStyle(.plain)
@@ -54,9 +54,9 @@ struct MacVaultEditor: View {
             }
             Text(org.map { "It belongs to \($0.name): its owners can open it, and only people in the organisation can be added." }
                  ?? "Each vault has its own key. Items in one vault can't be read with another's.")
-                .font(.pass(.callout)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.pass(.callout)).foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.pass(.callout))
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger).font(.pass(.callout))
             }
             HStack {
                 if let vault, vault.canDelete {
@@ -66,7 +66,7 @@ struct MacVaultEditor: View {
                 if working { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(vault == nil ? "Create" : "Save", action: save)
-                    .keyboardShortcut(.defaultAction)
+                    .passPrimary().keyboardShortcut(.defaultAction)
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || working)
             }
         }

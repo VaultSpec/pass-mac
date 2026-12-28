@@ -13,7 +13,7 @@ struct MacAutoFillRoot: View {
                 MacMessage(symbol: "checkmark.shield", title: "VaultSpec Pass is ready",
                            text: store.biometricsEnabled ? "Passwords, passkeys and codes from your vault now appear when you sign in."
                                : "Open VaultSpec Pass and turn on Touch ID in Settings, so AutoFill can unlock it.") {
-                    Button("Done") { model.finishConfiguration() }.keyboardShortcut(.defaultAction)
+                    Button("Done") { model.finishConfiguration() }.passPrimary().keyboardShortcut(.defaultAction)
                 }
             } else {
                 switch store.phase {
@@ -33,6 +33,8 @@ struct MacAutoFillRoot: View {
             }
         }
         .frame(minWidth: 400, minHeight: 360)
+        .background(Color.passFormPage)
+        .tint(.passLink)
     }
 }
 
@@ -60,7 +62,7 @@ private struct MacUnlock: View {
     var body: some View {
         if store.biometricsEnabled, store.biometryName != nil {
             MacMessage(symbol: "touchid", title: "Unlock to fill", text: error ?? store.shownEmail) {
-                Button("Unlock") { unlock() }.keyboardShortcut(.defaultAction).disabled(working)
+                Button("Unlock") { unlock() }.passPrimary().keyboardShortcut(.defaultAction).disabled(working)
                 CancelButton()
             }
             .task { unlock() }
@@ -106,13 +108,14 @@ private struct MacPicker: View {
         VStack(spacing: 0) {
             HStack {
                 Text(codes ? "One-Time Codes" : "Passwords").font(.pass(.headline, weight: .semibold))
-                if let host = hosts.first { Text(host).foregroundStyle(.secondary).lineLimit(1) }
+                if let host = hosts.first { Text(host).foregroundStyle(Color.passMuted).lineLimit(1) }
                 Spacer()
                 CancelButton()
             }
             .padding(12)
             TextField("Search", text: $search).textFieldStyle(.roundedBorder).padding(.horizontal, 12).padding(.bottom, 8)
             List {
+                Group {
                 if let passkey, !keys.isEmpty, search.isEmpty {
                     Section("Passkeys for \(passkey.relyingPartyIdentifier)") {
                         ForEach(keys, id: \.key.id) { entry in
@@ -124,7 +127,10 @@ private struct MacPicker: View {
                 }
                 if !unique.isEmpty { Section("Suggested") { ForEach(unique) { pick($0) } } }
                 if !others.isEmpty { Section(codes ? "All codes" : "All logins") { ForEach(others) { pick($0) } } }
+                }
+                .listRowBackground(Color.passFormPage)
             }
+            .passListPage(.passFormPage)
             .overlay {
                 if keys.isEmpty, unique.isEmpty, others.isEmpty { ContentUnavailableView("Nothing to Fill", systemImage: "tray") }
             }
@@ -143,7 +149,7 @@ private struct MacPicker: View {
                 ItemIcon(payload: item.payload, size: 28)
                 VStack(alignment: .leading) {
                     Text(item.payload.displayTitle).lineLimit(1)
-                    Text(subtitle).font(.pass(.caption)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(subtitle).font(.pass(.caption)).foregroundStyle(Color.passMuted).lineLimit(1)
                 }
                 Spacer()
             }
@@ -172,15 +178,15 @@ private struct MacRegisterView: View {
                 LabeledContent("Website", value: rp)
                 if let user = identity?.userName, !user.isEmpty { LabeledContent("Account", value: user) }
                 Picker("Vault", selection: $vaultID) { VaultOptions() }
-                if let error { Text(error).foregroundStyle(.red) }
+                if let error { Text(error).foregroundStyle(Color.passDanger) }
             }
             HStack {
                 Spacer()
                 CancelButton()
-                Button("Save Passkey", action: save).keyboardShortcut(.defaultAction).disabled(working || vaultID.isEmpty || !supported)
+                Button("Save Passkey", action: save).passPrimary().keyboardShortcut(.defaultAction).disabled(working || vaultID.isEmpty || !supported)
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .onAppear {
             vaultID = vaults.first { $0.id == store.selectedVaultID }?.id ?? vaults.first?.id ?? ""
             if !supported { error = "This site doesn't accept the kind of passkey VaultSpec Pass makes." }

@@ -26,16 +26,16 @@ struct EnvVariablesEditor: View {
                     Button { row.variable.secret.toggle() } label: {
                         Image(systemName: row.variable.secret ? "lock.fill" : "lock.open")
                     }
-                    .buttonStyle(.borderless)
+                    .passLinkButton()
                     .help(row.variable.secret ? "Hidden, and masked in vsp run output. Click to show it plainly."
                                                : "Shown plainly. Click to hide it and mask it in vsp run output.")
                     Button { variables.removeAll { $0.id == row.id } } label: { Image(systemName: "minus.circle") }
-                        .buttonStyle(.borderless)
+                        .passLinkButton()
                         .help("Remove variable")
                 }
             }
             if let problem = EnvironmentCheck.problem(variables) {
-                Text(problem).foregroundStyle(.red).font(.pass(.callout))
+                Text(problem).foregroundStyle(Color.passDanger).font(.pass(.callout))
             }
             HStack(spacing: 14) {
                 Button("Add Variable", systemImage: "plus") {
@@ -44,13 +44,13 @@ struct EnvVariablesEditor: View {
                 Button("Import .env File…", systemImage: "square.and.arrow.down") { importFile() }
                 Spacer()
             }
-            .buttonStyle(.borderless)
-            if let importNote { Text(importNote).font(.pass(.callout)).foregroundStyle(.secondary) }
+            .passLinkButton()
+            if let importNote { Text(importNote).font(.pass(.callout)).foregroundStyle(Color.passMuted) }
         } header: {
             Text("Variables")
         } footer: {
             Text("vsp run puts these into a command's environment. Hidden values are masked in its output.")
-                .font(.pass(.callout)).foregroundStyle(.secondary)
+                .font(.pass(.callout)).foregroundStyle(Color.passMuted)
         }
     }
 
@@ -98,7 +98,7 @@ struct EnvVariablesSection: View {
         let variables = payload.variables
         Section {
             if variables.isEmpty {
-                Text("No variables yet. Edit to add some, or import a .env file.").foregroundStyle(.secondary)
+                Text("No variables yet. Edit to add some, or import a .env file.").foregroundStyle(Color.passMuted)
             }
             ForEach(variables) { variable in
                 FieldRow(label: variable.key, value: variable.value, browser: browser, secret: variable.secret,
@@ -108,7 +108,7 @@ struct EnvVariablesSection: View {
                     Button { browser.copy(reference(variable.key), label: "\(variable.key) reference", secret: false) } label: {
                         Image(systemName: "curlybraces")
                     }
-                    .buttonStyle(.borderless)
+                    .passLinkButton()
                     .help("Copy reference \(reference(variable.key))")
                 }
             }
@@ -126,7 +126,7 @@ struct EnvVariablesSection: View {
             Text("Variables")
         } footer: {
             Text("Run a command with these: vsp run --env-file .env.vsp -- npm start")
-                .font(.passMono(.callout)).foregroundStyle(.secondary).textSelection(.enabled)
+                .font(.passMono(.callout)).foregroundStyle(Color.passMuted).textSelection(.enabled)
         }
     }
 }

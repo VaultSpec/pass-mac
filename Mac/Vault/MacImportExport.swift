@@ -76,7 +76,7 @@ struct MacImportView: View {
         HStack(spacing: 10) {
             if stage == .file || stage == .groups {
                 Button { back() } label: { Image(systemName: "chevron.left") }
-                    .buttonStyle(.borderless)
+                    .passLinkButton()
                     .help("Choose another app")
                     .accessibilityLabel("Back")
             }
@@ -88,7 +88,7 @@ struct MacImportView: View {
     private var chooseSource: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Bring your passwords from another app. The file is read and encrypted on this Mac; it is never uploaded.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             if let error { errorLabel(error) }
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 8)], spacing: 8) {
@@ -103,13 +103,13 @@ struct MacImportView: View {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+                        .passCard(radius: 10)
                     }
                 }
             }
             Spacer(minLength: 0)
             HStack {
-                Text("You can also drop an export file on the main window.").font(.pass(.callout)).foregroundStyle(.secondary)
+                Text("You can also drop an export file on the main window.").font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -134,7 +134,7 @@ struct MacImportView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(format.steps.enumerated()), id: \.offset) { i, step in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("\(i + 1)").font(.pass(.callout).monospacedDigit().weight(.semibold)).foregroundStyle(.secondary)
+                            Text("\(i + 1)").font(.pass(.callout).monospacedDigit().weight(.semibold)).foregroundStyle(Color.passMuted)
                             Text(step).fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -147,7 +147,7 @@ struct MacImportView: View {
                             .onSubmit(read)
                     }
                     Text("This export is password-protected. It’s decrypted on this Mac.")
-                        .font(.pass(.callout)).foregroundStyle(.secondary)
+                        .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
                 LabeledContent("Import into") {
                     Picker("Import into", selection: $destination) {
@@ -164,7 +164,7 @@ struct MacImportView: View {
                     }
                 }
                 Text("If the file has several vaults or folders, you’ll choose whether to keep them separate next.")
-                    .font(.pass(.callout)).foregroundStyle(.secondary)
+                    .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 if let error { errorLabel(error) }
                 Spacer(minLength: 0)
                 HStack {
@@ -172,7 +172,7 @@ struct MacImportView: View {
                     Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                     if decrypting { ProgressView().controlSize(.small) }
                     Button("Import", action: read)
-                        .keyboardShortcut(.defaultAction)
+                        .passPrimary().keyboardShortcut(.defaultAction)
                         .disabled(file == nil || decrypting || (sealed && filePassword.isEmpty)
                                   || (destination == Self.newVault && newVaultName.trimmingCharacters(in: .whitespaces).isEmpty))
                 }
@@ -189,7 +189,7 @@ struct MacImportView: View {
                     Text(file?.name ?? "Choose the export file…").font(.pass(.body, weight: .medium)).lineLimit(1)
                     Text(file.map { ByteCountFormatter.string(fromByteCount: Int64($0.data.count), countStyle: .file) }
                          ?? "Or drop it here. \(format?.extensions.map { ".\($0)" }.joined(separator: ", ") ?? "")")
-                        .font(.pass(.callout)).foregroundStyle(.secondary)
+                        .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
                 Spacer(minLength: 0)
                 if file != nil { Text("Change…").foregroundStyle(.tint) }
@@ -199,10 +199,10 @@ struct MacImportView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background(.quaternary.opacity(dropTargeted ? 0.9 : 0.4), in: .rect(cornerRadius: 10))
+        .background(dropTargeted ? Ember.opacity(0.08) : Color.passSurface, in: .rect(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(dropTargeted ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                .strokeBorder(dropTargeted ? Ember : Color.passStrong, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
         }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
@@ -232,7 +232,7 @@ struct MacImportView: View {
                                     TextField(g.name, text: Binding(get: { groupNames[g.name] ?? g.name }, set: { groupNames[g.name] = $0 }))
                                         .textFieldStyle(.roundedBorder)
                                     Text("\(g.items.count) item\(g.items.count == 1 ? "" : "s")")
-                                        .foregroundStyle(.secondary).monospacedDigit().frame(width: 80, alignment: .trailing)
+                                        .foregroundStyle(Color.passMuted).monospacedDigit().frame(width: 80, alignment: .trailing)
                                 }
                             }
                         }
@@ -240,17 +240,17 @@ struct MacImportView: View {
                     .frame(maxHeight: 260)
                     if loose > 0 {
                         Text("\(loose) item\(loose == 1 ? "" : "s") outside any folder go into \(destinationName).")
-                            .font(.pass(.callout)).foregroundStyle(.secondary)
+                            .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                     }
                 } else {
-                    Text("All \(parsed.total) items go into \(destinationName).").foregroundStyle(.secondary)
+                    Text("All \(parsed.total) items go into \(destinationName).").foregroundStyle(Color.passMuted)
                 }
                 Spacer(minLength: 0)
                 HStack {
                     Spacer()
                     Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                     Button("Import \(parsed.total) Items") { run(parsed) }
-                        .keyboardShortcut(.defaultAction)
+                        .passPrimary().keyboardShortcut(.defaultAction)
                         .disabled(separate && named.contains { (groupNames[$0.name] ?? $0.name).trimmingCharacters(in: .whitespaces).isEmpty })
                 }
             }
@@ -262,8 +262,8 @@ struct MacImportView: View {
             Spacer()
             ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
                 .frame(maxWidth: 380)
-            Text(progress.label).foregroundStyle(.secondary)
-            Text("\(progress.done) of \(progress.total)").font(.pass(.callout).monospacedDigit()).foregroundStyle(.secondary)
+            Text(progress.label).foregroundStyle(Color.passMuted)
+            Text("\(progress.done) of \(progress.total)").font(.pass(.callout).monospacedDigit()).foregroundStyle(Color.passMuted)
             Spacer()
         }
         .frame(maxWidth: .infinity)
@@ -278,14 +278,14 @@ struct MacImportView: View {
                 if let parsed, parsed.skipped > 0 { stat(parsed.skipped, "Skipped (unsupported)") }
             }
             ForEach(parsed?.notes ?? [], id: \.self) { note in
-                Label(note, systemImage: "info.circle").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Label(note, systemImage: "info.circle").foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             }
             if outcome.failed > 0 {
                 errorLabel("Some items couldn’t be saved. Check your connection and import the file again; items already imported will be duplicated.")
             }
             if !sealed {
                 Label("Delete the export file now: it isn’t encrypted, and everything is in your vault.", systemImage: "trash")
-                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             HStack {
@@ -294,7 +294,7 @@ struct MacImportView: View {
                     if !outcome.firstVault.isEmpty { onFinished(outcome.firstVault) }
                     dismiss()
                 }
-                .keyboardShortcut(.defaultAction)
+                .passPrimary().keyboardShortcut(.defaultAction)
             }
         }
     }
@@ -302,13 +302,13 @@ struct MacImportView: View {
     private func stat(_ n: Int, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("\(n)").font(.pass(size: 28, weight: .semibold).monospacedDigit())
-            Text(label).font(.pass(.callout)).foregroundStyle(.secondary)
+            Text(label).font(.pass(.callout)).foregroundStyle(Color.passMuted)
         }
     }
 
     private func errorLabel(_ text: String) -> some View {
         Label(text, systemImage: "exclamationmark.triangle.fill")
-            .foregroundStyle(.red).font(.pass(.callout)).fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(Color.passDanger).font(.pass(.callout)).fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Actions
@@ -510,10 +510,10 @@ struct MacExportView: View {
             Text(kind == .json
                  ? "Every item type and field, grouped by vault. Imports back into VaultSpec Pass on any device or account."
                  : "One row per item, readable by most password managers and spreadsheets. Extra fields go in a “fields” column; passkeys and file attachments aren’t included.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Vaults").foregroundStyle(.secondary)
+                Text("Vaults").foregroundStyle(Color.passMuted)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(allowed) { vault in
@@ -523,7 +523,7 @@ struct MacExportView: View {
                                 HStack {
                                     Label(vault.name, glyph: VaultIcon.glyph(vault.icon))
                                     Spacer()
-                                    Text("\(count)").monospacedDigit().foregroundStyle(.secondary)
+                                    Text("\(count)").monospacedDigit().foregroundStyle(Color.passMuted)
                                 }
                             }
                             .toggleStyle(.checkbox)
@@ -533,7 +533,7 @@ struct MacExportView: View {
                 .frame(maxHeight: 180)
                 if allowed.count < store.vaults.count {
                     Text("\(store.orgs.filter { store.rules.noExport.contains($0.id) }.map(\.name).formatted(.list(type: .and))) doesn’t allow exporting its vaults.")
-                        .font(.pass(.callout)).foregroundStyle(.secondary)
+                        .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
             }
 
@@ -543,7 +543,7 @@ struct MacExportView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Protect with a password")
                             Text("Encrypted with AES-256-GCM. Imports back into VaultSpec Pass on any device or account.")
-                                .font(.pass(.callout)).foregroundStyle(.secondary)
+                                .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                         }
                     }
                     .toggleStyle(.checkbox)
@@ -573,20 +573,20 @@ struct MacExportView: View {
                      : "The file isn’t encrypted: anyone who opens it can read every password in it. Keep it somewhere safe and delete it once you’ve used it.")
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
-                Image(systemName: encrypted ? "lock.fill" : "exclamationmark.triangle.fill").foregroundStyle(encrypted ? Color.secondary : .orange)
+                Image(systemName: encrypted ? "lock.fill" : "exclamationmark.triangle.fill").foregroundStyle(encrypted ? Color.passMuted : Color.passWarning)
             }
             .padding(10)
-            .background((encrypted ? Color.secondary : .orange).opacity(0.1), in: .rect(cornerRadius: 8))
+            .background(encrypted ? Color.passMuted.opacity(0.1) : Color(hex: 0xE8A33D, alpha: 0.14), in: .rect(cornerRadius: 8))
 
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.pass(.callout))
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger).font(.pass(.callout))
             }
             HStack {
                 Spacer()
                 if working { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Export \(items.count) Item\(items.count == 1 ? "" : "s")…", action: export)
-                    .keyboardShortcut(.defaultAction)
+                    .passPrimary().keyboardShortcut(.defaultAction)
                     .disabled(items.isEmpty || working || passwordProblem != nil)
                     .help(passwordProblem ?? "")
             }

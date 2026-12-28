@@ -75,14 +75,14 @@ private struct Heading: View {
             if let symbol {
                 Image(systemName: symbol)
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color.passAccentText)
                     .frame(width: 44, height: 44)
-                    .background(.tint.opacity(0.14), in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(Ember.opacity(0.14), in: .rect(cornerRadius: 12, style: .continuous))
                     .padding(.bottom, 4)
                     .accessibilityHidden(true)
             }
-            Text(title).font(.pass(size: 28, weight: .bold))
-            Text(message).font(.pass(.body)).foregroundStyle(.secondary)
+            Text(title).font(.pass(size: 28, weight: .bold)).foregroundStyle(Color.passText)
+            Text(message).font(.pass(.body)).foregroundStyle(Color.passMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -103,7 +103,7 @@ private struct AuthField: ViewModifier {
             .background(p.surface, in: .rect(cornerRadius: 10, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(focused ? p.link : p.outline, lineWidth: focused ? 1.5 : 1)
+                    .strokeBorder(focused ? Color.passLink : Color.passOutline, lineWidth: focused ? 1.5 : 1)
             }
             .animation(.easeOut(duration: 0.15), value: focused)
     }
@@ -118,7 +118,7 @@ private struct ErrorLine: View {
     var body: some View {
         if let message {
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(Color.passDanger)
                 .font(.pass(.callout))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -139,7 +139,7 @@ private struct WideButton: View {
             .frame(maxWidth: .infinity)
         }
         .controlSize(.extraLarge)
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.glassProminent).tint(Ember)
         .keyboardShortcut(.defaultAction)
     }
 }
@@ -185,7 +185,7 @@ struct MacWelcomeView: View {
                     .labelsHidden()
                     if let check {
                         Text(check.note).font(.pass(.caption))
-                            .foregroundStyle(check.available ? Color.secondary : Color.red)
+                            .foregroundStyle(check.available ? Color.passMuted : Color.passDanger)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -202,7 +202,7 @@ struct MacWelcomeView: View {
                         .onSubmit(submit)
                     StrengthMeter(password: password)
                     Text("At least \(PassStore.minimumPasswordLength) characters. A few unrelated words make a strong, memorable password.")
-                        .font(.pass(.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.pass(.caption)).foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             ErrorLine(message: error)
@@ -212,7 +212,7 @@ struct MacWelcomeView: View {
             Button(creating ? "Have an account? Sign in" : "New to VaultSpec? Create an account") {
                 withAnimation(.snappy) { creating.toggle(); error = nil; confirmation = "" }
             }
-            .buttonStyle(.link)
+            .passLinkButton()
         }
         .onAppear { focus = .email }
         .task { await store.checkAccounts() }
@@ -276,12 +276,12 @@ struct MacApproveSignInView: View {
                         .font(.pass(size: 64, weight: .bold).monospacedDigit())
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 14))
+                        .passCard(radius: 14)
                         .accessibilityLabel("Number \(approval.number)")
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
                         Text("Waiting for your phone · \(left / 60):\(String(format: "%02d", left % 60))")
-                            .font(.pass(.callout).monospacedDigit()).foregroundStyle(.secondary)
+                            .font(.pass(.callout).monospacedDigit()).foregroundStyle(Color.passMuted)
                     }
                 }
                 ErrorLine(message: error)
@@ -289,7 +289,7 @@ struct MacApproveSignInView: View {
                     Button("Use a Code Instead") { act { try await store.useCodeInstead() } }
                     Button("Cancel") { store.cancelSignUp() }
                 }
-                .buttonStyle(.link)
+                .passLinkButton()
                 .disabled(working)
             }
         }
@@ -368,7 +368,7 @@ struct MacVerifyEmailView: View {
                     }
             }
             ErrorLine(message: error)
-            if let notice { Text(notice).font(.pass(.callout)).foregroundStyle(.secondary) }
+            if let notice { Text(notice).font(.pass(.callout)).foregroundStyle(Color.passMuted) }
             WideButton(title: usingRecovery ? "Sign In" : "Verify", working: working, action: submit).disabled(!ready || working)
             HStack(spacing: 20) {
                 if usingRecovery {
@@ -385,10 +385,10 @@ struct MacVerifyEmailView: View {
                 }
                 Button("Cancel") { store.cancelSignUp() }
             }
-            .buttonStyle(.link)
+            .passLinkButton()
             if usingRecovery {
                 Text("Lost your app and your recovery codes? Your data is encrypted, so we can't restore access for you.")
-                    .font(.pass(.callout)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.pass(.callout)).foregroundStyle(Color.passMuted).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -439,7 +439,7 @@ struct MacRecoveryKitView: View {
                 .textSelection(.enabled)
                 .padding(16)
                 .frame(maxWidth: .infinity)
-                .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 14))
+                .passCard(radius: 14)
             HStack {
                 Button(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
                     Clipboard.copy(key)
@@ -459,7 +459,7 @@ struct MacRecoveryKitView: View {
                 }
             }
             .disabled(!saved || working)
-            Button("Cancel") { store.cancelSignUp() }.buttonStyle(.link)
+            Button("Cancel") { store.cancelSignUp() }.passLinkButton()
         }
     }
 
@@ -497,8 +497,8 @@ struct MacUnlockPasswordView: View {
                 .onSubmit(submit)
             ErrorLine(message: error)
             WideButton(title: "Unlock", working: working, action: submit).disabled(password.isEmpty || working)
-            Button(previous ? "Forgot Your Previous Password?" : "Forgot Your Second Password?") { showingHelp = true }.buttonStyle(.link)
-            Button("Cancel") { store.cancelSignUp() }.buttonStyle(.link)
+            Button(previous ? "Forgot Your Previous Password?" : "Forgot Your Second Password?") { showingHelp = true }.passLinkButton()
+            Button("Cancel") { store.cancelSignUp() }.passLinkButton()
         }
         .alert("Forgot your password?", isPresented: $showingHelp) {
             Button("OK", role: .cancel) {}
@@ -542,7 +542,7 @@ struct MacLockView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Unlock Your Vault").font(.pass(size: 28, weight: .bold))
-                    Text(store.shownEmail).foregroundStyle(.secondary)
+                    Text(store.shownEmail).foregroundStyle(Color.passMuted)
                 }
             }
             HStack(spacing: 8) {
@@ -556,7 +556,7 @@ struct MacLockView: View {
                     } animation: { _ in .spring(duration: 0.12) }
                 if canUseBiometrics {
                     Button(action: unlockWithBiometrics) { Image(systemName: "touchid").font(.title2) }
-                        .buttonStyle(.borderless)
+                        .passLinkButton()
                         .help("Unlock with \(store.biometryName ?? "Touch ID")")
                         .accessibilityLabel("Unlock with \(store.biometryName ?? "Touch ID")")
                 }
@@ -566,10 +566,10 @@ struct MacLockView: View {
                 .disabled(password.isEmpty || working)
             HStack {
                 if store.usesSecondPassword {
-                    Button("Forgot Your Second Password?") { showingHelp = true }.buttonStyle(.link)
+                    Button("Forgot Your Second Password?") { showingHelp = true }.passLinkButton()
                     Spacer()
                 }
-                Button("Not you? Sign out") { confirmingSignOut = true }.buttonStyle(.link)
+                Button("Not you? Sign out") { confirmingSignOut = true }.passLinkButton()
             }
         }
         .alert("Forgot your password?", isPresented: $showingHelp) {

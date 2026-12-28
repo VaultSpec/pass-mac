@@ -22,13 +22,12 @@ struct ItemWindow: View {
             if let item {
                 MacItemDetail(item: item, browser: browser)
                     .navigationTitle(item.payload.displayTitle)
-                    .sheet(item: $browser.editing) { MacItemEditor(request: $0) { _ in } }
-                    .sheet(item: $browser.sharingItem) { ShareItemView(item: $0) }
+                    .sheet(item: $browser.editing) { MacItemEditor(request: $0) { _ in }.passSheet() }
+                    .sheet(item: $browser.sharingItem) { ShareItemView(item: $0).passSheet() }
                     .overlay(alignment: .bottom) {
                         if let toast = browser.toast {
                             Label(toast, systemImage: "checkmark.circle.fill")
-                                .padding(.horizontal, 14).padding(.vertical, 9)
-                                .glassEffect(.regular, in: .capsule).padding(.bottom, 18)
+                                .passToast().padding(.bottom, 18)
                         }
                     }
             } else {
@@ -54,6 +53,6 @@ struct ItemWindow: View {
                 }
             }
         }
-        .sheet(item: $browser.vaultEditor) { MacVaultEditor(vault: $0.vault) { _ in } }
+        .sheet(item: $browser.vaultEditor) { MacVaultEditor(vault: $0.vault) { _ in }.passSheet() }
     }
 }

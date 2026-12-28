@@ -30,11 +30,11 @@ struct MacSettingsView: View {
 
         var tint: Color {
             switch self {
-            case .general: Color(hex: 0x8E8E93)
+            case .general: Color(hex: 0x626B82)
             case .security: Ember
-            case .browsers: Color(hex: 0x30B0C7)
-            case .developer: Magenta
-            case .account: Color(hex: 0x0A84FF)
+            case .browsers: Magenta
+            case .developer: Color(hex: 0x34425F)
+            case .account: Color(hex: 0x24448A)
             }
         }
     }
@@ -46,18 +46,20 @@ struct MacSettingsView: View {
             List(selection: Binding(get: { pane }, set: { if let value = $0 { pane = value } })) {
                 ForEach(Pane.allCases) { pane in
                     Label {
-                        Text(pane.title)
+                        Text(pane.title).foregroundStyle(Color.passText)
                     } icon: {
                         Image(systemName: pane.symbol)
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 22, height: 22)
-                            .background(pane.tint.gradient, in: .rect(cornerRadius: 6, style: .continuous))
+                            .background(pane.tint, in: .rect(cornerRadius: 6, style: .continuous))
                     }
+                    .passRow(selected: self.pane == pane, on: .passSide)
                     .tag(pane)
                 }
             }
             .listStyle(.sidebar)
+            .passListPage(.passSide)
             .safeAreaInset(edge: .top, spacing: 0) { SidebarBrand() }
             .navigationSplitViewColumnWidth(min: 210, ideal: 210, max: 210)
             .toolbar(removing: .sidebarToggle)
@@ -97,7 +99,7 @@ private struct GeneralPane: View {
                 ForEach(MacPrefs.clipboardChoices, id: \.self) { Text(MacPrefs.clipboardLabel($0)).tag($0) }
             }
             Text("Copied passwords and codes are marked so clipboard history apps skip them, and are cleared after this time unless you've copied something else since.")
-                .font(.pass(.callout)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.pass(.callout)).foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             }
             Section("Getting Around") {
                 Button("Show the Tour Again") { AppServices.shared.showTour() }
@@ -105,7 +107,7 @@ private struct GeneralPane: View {
             }
             UpdatesSection()
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
     }
 }
 
@@ -118,11 +120,11 @@ private struct QuickAccessSection: View {
             Toggle(isOn: $quickAccess.enabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Quick Access with ⌥⌘\\")
-                    Text("Search your vault and copy from any app.").font(.pass(.callout)).foregroundStyle(.secondary)
+                    Text("Search your vault and copy from any app.").font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
             }
             if quickAccess.unavailable {
-                Label("Another app uses this shortcut.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label("Another app uses this shortcut.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passWarning)
             }
         }
     }
@@ -139,7 +141,7 @@ struct LoginItemSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Open at login")
                     Text("Pass starts in the background, so the SSH agent is ready without opening the window.")
-                        .font(.pass(.callout)).foregroundStyle(.secondary)
+                        .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
             }
             if loginItem.needsApproval {
@@ -147,11 +149,11 @@ struct LoginItemSection: View {
                     Button("Open Login Items…") { loginItem.openLoginItemsSettings() }
                 } label: {
                     Label("Allow VaultSpec Pass in System Settings ▸ General ▸ Login Items.", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.passWarning)
                 }
             }
             if let error = loginItem.error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger)
             }
             Toggle("Show in menu bar", isOn: $showInMenuBar)
         }
@@ -178,13 +180,13 @@ private struct SecurityPane: View {
                 Toggle("Remind me when credentials are about to expire", isOn: Binding(get: { reminder.enabled }, set: { on in
                     Task { await reminder.set(on) }
                 }))
-                if let error = reminder.error { Text(error).foregroundStyle(.red).font(.pass(.callout)) }
+                if let error = reminder.error { Text(error).foregroundStyle(Color.passDanger).font(.pass(.callout)) }
                 LabeledContent("Weak, reused and breached passwords") {
                     Button("Password Health…") { AppServices.shared.showPasswordHealth() }.disabled(store.phase != .unlocked)
                 }
             } footer: {
                 Text("Reminders come once a day while Pass is unlocked, and say how many, never which.")
-                    .font(.pass(.callout)).foregroundStyle(.secondary)
+                    .font(.pass(.callout)).foregroundStyle(Color.passMuted)
             }
             Section {
                 let most = store.rules.autoLock
@@ -194,7 +196,7 @@ private struct SecurityPane: View {
                 Toggle("Lock when the Mac sleeps, the screen locks or the screen saver starts", isOn: $lockOnSleep)
             } footer: {
                 Text(store.rules.autoLock.map { "Your organisation asks for \(MacPrefs.autoLockLabel($0)) at most. " } ?? "")
-                    + Text("Pass also locks when you quit it.").font(.pass(.callout)).foregroundStyle(.secondary)
+                    + Text("Pass also locks when you quit it.").font(.pass(.callout)).foregroundStyle(Color.passMuted)
             }
             if let name = store.biometryName {
                 Section {
@@ -206,16 +208,16 @@ private struct SecurityPane: View {
                         }
                     ))
                     .disabled(store.phase != .unlocked)
-                    if let error { Text(error).foregroundStyle(.red).font(.pass(.callout)) }
+                    if let error { Text(error).foregroundStyle(Color.passDanger).font(.pass(.callout)) }
                 } footer: {
                     Text(store.phase == .unlocked
                          ? "Your account key is kept in this Mac's keychain, readable only after \(name)."
                          : "Unlock Pass to change this.")
-                        .font(.pass(.callout)).foregroundStyle(.secondary)
+                        .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
     }
 }
 
@@ -244,14 +246,14 @@ private struct AccountPane: View {
                 LabeledContent("Two-step sign-in") {
                     HStack {
                         if let twoFactor {
-                            Text(twoFactor.totp ? "Authenticator app" : "Email codes").foregroundStyle(.secondary)
+                            Text(twoFactor.totp ? "Authenticator app" : "Email codes").foregroundStyle(Color.passMuted)
                         }
                         Button(twoFactor?.totp == true ? "Manage…" : "Set Up…") { sheet = .twoFactor }
                     }
                 }
                 LabeledContent("Second password") {
                     HStack {
-                        Text(store.usesSecondPassword ? "On" : "Off").foregroundStyle(.secondary)
+                        Text(store.usesSecondPassword ? "On" : "Off").foregroundStyle(Color.passMuted)
                         Button(store.usesSecondPassword ? "Manage…" : "Turn On…") { sheet = .extraSecurity }
                     }
                 }
@@ -263,16 +265,16 @@ private struct AccountPane: View {
                 Button("Delete Pass Data…", role: .destructive) { sheet = .deleteData }
                     .disabled(store.phase != .unlocked)
                 Link("Delete Account…", destination: AccountDeletion.url)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.passDanger)
                     .help("Deletes your VaultSpec account, Authenticator backups and Pass data, on vaultspec's website")
                 Link("Privacy Policy", destination: PrivacyPolicy.url)
             } footer: {
                 Text("Unlock Pass to change passwords or delete data.")
-                    .font(.pass(.callout)).foregroundStyle(.secondary)
+                    .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                     .opacity(store.phase == .unlocked ? 0 : 1)
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .sheet(item: $sheet) { which in
             Group {
                 switch which {
@@ -283,6 +285,7 @@ private struct AccountPane: View {
                 }
             }
             .environment(store)
+            .passSheet()
         }
         .task(id: store.phase) {
             if store.phase == .unlocked, twoFactor == nil { twoFactor = try? await store.twoFactor() }
@@ -309,12 +312,12 @@ private struct AutoFillSection: View {
             Section {
                 LabeledContent("AutoFill passwords and passkeys") {
                     HStack {
-                        if let on { Text(on ? "On" : "Off").foregroundStyle(.secondary) }
+                        if let on { Text(on ? "On" : "Off").foregroundStyle(Color.passMuted) }
                         Button("Open AutoFill Settings…") { Task { try? await ASSettingsHelper.openCredentialProviderAppSettings() } }
                     }
                 }
             } footer: {
-                Text("Fills in Safari and apps that support AutoFill, after Touch ID.").font(.pass(.callout)).foregroundStyle(.secondary)
+                Text("Fills in Safari and apps that support AutoFill, after Touch ID.").font(.pass(.callout)).foregroundStyle(Color.passMuted)
             }
             .task { on = await ASCredentialIdentityStore.shared.state().isEnabled }
         }

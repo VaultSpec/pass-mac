@@ -15,13 +15,13 @@ struct AgentAccessSections: View {
     var body: some View {
         Section {
             if let error = agents.storageError {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passWarning)
             }
             if store.phase != .unlocked {
-                Text("Unlock Pass to see and change what agents can use.").foregroundStyle(.secondary)
+                Text("Unlock Pass to see and change what agents can use.").foregroundStyle(Color.passMuted)
             } else {
                 if agents.state.grants.isEmpty {
-                    Text("Agents can't see anything in your vault.").foregroundStyle(.secondary)
+                    Text("Agents can't see anything in your vault.").foregroundStyle(Color.passMuted)
                 }
                 ForEach(agents.state.grants) { grant in row(grant) }
                 HStack {
@@ -34,23 +34,23 @@ struct AgentAccessSections: View {
             Text("Agent Access")
         } footer: {
             Text("Claude Code, Cursor and other coding agents can use only what you share here. Values an agent reads are sent to that agent's model provider, so keep production secrets in vaults you don't share. Locking Pass ends every approval.")
-                .font(.pass(.callout)).foregroundStyle(.secondary)
+                .font(.pass(.callout)).foregroundStyle(Color.passMuted)
         }
-        .sheet(item: $editing) { AgentGrantEditor(grant: $0).environment(store).environment(control) }
+        .sheet(item: $editing) { AgentGrantEditor(grant: $0).environment(store).environment(control).passSheet() }
 
         Section("Connect an Agent") {
             ForEach(AgentClientSetup.App.allCases) { app in
                 LabeledContent(app.rawValue) {
                     switch statuses[app] ?? .notInstalled {
-                    case .connected: Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    case .notInstalled: Text("Not found").foregroundStyle(.secondary)
+                    case .connected: Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(Color.passSuccess)
+                    case .notInstalled: Text("Not found").foregroundStyle(Color.passMuted)
                     case .notConnected, .other, .unreadable: Button("Connect…") { connecting = app }
                     }
                 }
             }
         }
         .onAppear(perform: refresh)
-        .sheet(item: $connecting, onDismiss: refresh) { AgentConnectSheet(app: $0) }
+        .sheet(item: $connecting, onDismiss: refresh) { AgentConnectSheet(app: $0).passSheet() }
 
         if store.phase == .unlocked, !agents.events.isEmpty {
             Section("Agent Activity") {
@@ -60,7 +60,7 @@ struct AgentAccessSections: View {
                     Button("Show All…") { showingLog = true }
                 }
             }
-            .sheet(isPresented: $showingLog) { AgentLogSheet(agents: agents) }
+            .sheet(isPresented: $showingLog) { AgentLogSheet(agents: agents).passSheet() }
         }
     }
 
@@ -70,7 +70,7 @@ struct AgentAccessSections: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(AgentText.name(grant, store))
                 Text("\(grant.write ? "Read and change" : "Read") · \(AgentText.clients(grant, agents.state)) · \(AgentText.approval(agents.state.approval(grant)))")
-                    .font(.pass(.caption)).foregroundStyle(.secondary)
+                    .font(.pass(.caption)).foregroundStyle(Color.passMuted)
             }
             Spacer()
             Button("Edit…") { editing = grant }
@@ -149,7 +149,7 @@ struct AgentGrantEditor: View {
                     Text(grant.itemID == nil
                          ? "Includes items you add to this vault later. SSH private keys and one-time code setups are never given to agents."
                          : "A rule for one item replaces its vault's rule for that item. Deleting keys, one-time codes and running commands always ask.")
-                        .font(.pass(.callout)).foregroundStyle(.secondary)
+                        .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
                 Section {
                     Picker("Ask for approval", selection: $grant.approval) {
@@ -170,7 +170,7 @@ struct AgentGrantEditor: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("This is a development vault")
                             Text("Allows “Never while unlocked”. Only for values that don't matter if they leak.")
-                                .font(.pass(.callout)).foregroundStyle(.secondary)
+                                .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                         }
                     }
                 }
@@ -178,7 +178,7 @@ struct AgentGrantEditor: View {
                     Toggle("Any agent", isOn: Binding(get: { grant.clients == nil }, set: { grant.clients = $0 ? nil : [] }))
                     if grant.clients != nil {
                         if agents.state.clients.isEmpty {
-                            Text("No agent has connected yet. Connect one and start it, then choose it here.").foregroundStyle(.secondary)
+                            Text("No agent has connected yet. Connect one and start it, then choose it here.").foregroundStyle(Color.passMuted)
                         }
                         ForEach(agents.state.clients) { client in
                             Toggle(isOn: Binding(get: { grant.clients?.contains(client.key) == true }, set: { on in
@@ -187,7 +187,7 @@ struct AgentGrantEditor: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(client.name)
                                     Text(client.verified ? client.detail : "Not a verified app: \(client.detail)")
-                                        .font(.pass(.caption)).foregroundStyle(client.verified ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
+                                        .font(.pass(.caption)).foregroundStyle(client.verified ? AnyShapeStyle(Color.passMuted) : AnyShapeStyle(Color.passWarning))
                                         .lineLimit(1).truncationMode(.middle)
                                 }
                             }
@@ -197,7 +197,7 @@ struct AgentGrantEditor: View {
                     Text("Which Agents")
                 }
             }
-            .formStyle(.grouped)
+            .formStyle(.pass)
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
@@ -209,7 +209,7 @@ struct AgentGrantEditor: View {
                         if saved { dismiss() }
                     }
                 }
-                .keyboardShortcut(.defaultAction)
+                .passPrimary().keyboardShortcut(.defaultAction)
                 .disabled(working || vault == nil || grant.clients?.isEmpty == true)
             }
             .padding()
@@ -232,7 +232,7 @@ private struct AgentConnectSheet: View {
             Text("Connect \(app.rawValue)").font(.pass(.headline, weight: .semibold))
             switch Result(catching: { () throws(AgentClientSetup.Failure) in try AgentClientSetup.plan(app, home: .homeDirectory, vsp: vsp) }) {
             case _ where done:
-                Label("Connected. Restart \(app.rawValue) to use it.", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label("Connected. Restart \(app.rawValue) to use it.", systemImage: "checkmark.circle.fill").foregroundStyle(Color.passSuccess)
             case .success(let change):
                 Text("Pass will add this to \((change.file.path as NSString).abbreviatingWithTildeInPath), and change nothing else:")
                 code(change.added)
@@ -240,14 +240,14 @@ private struct AgentConnectSheet: View {
                     Button("Add") {
                         do { try AgentClientSetup.apply(change); done = true } catch { self.error = error.localizedDescription }
                     }
-                    .keyboardShortcut(.defaultAction)
+                    .passPrimary().keyboardShortcut(.defaultAction)
                 }
             case .failure(let failure):
                 Text(failure.message)
                 code(AgentClientSetup.snippet(app, vsp: vsp))
                 buttons { EmptyView() }
             }
-            if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+            if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger) }
             if done { buttons { EmptyView() } }
         }
         .padding(20)
@@ -257,7 +257,7 @@ private struct AgentConnectSheet: View {
     private func code(_ text: String) -> some View {
         Text(text).font(.passMono(.callout)).textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10).background(.quaternary, in: .rect(cornerRadius: 8))
+            .padding(10).passCard(radius: 8)
     }
 
     private func buttons(@ViewBuilder _ extra: () -> some View) -> some View {
@@ -273,12 +273,12 @@ private struct AgentEventRow: View {
     let event: AgentEvent
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Image(systemName: event.allowed ? "checkmark.circle" : "xmark.circle").foregroundStyle(event.allowed ? .green : .red)
+            Image(systemName: event.allowed ? "checkmark.circle" : "xmark.circle").foregroundStyle(event.allowed ? Color.passSuccess : Color.passDanger)
                 .accessibilityLabel(event.allowed ? "Allowed" : "Refused")
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(event.client): \(event.action) \(event.item)").lineLimit(1).truncationMode(.middle)
                 Text("\(event.fields.isEmpty ? "" : event.fields.joined(separator: ", ") + " · ")\(event.date.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.pass(.caption)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    .font(.pass(.caption)).foregroundStyle(Color.passMuted).lineLimit(1).truncationMode(.middle)
             }
         }
     }
@@ -289,11 +289,12 @@ private struct AgentLogSheet: View {
     let agents: AgentAccess
     var body: some View {
         VStack(spacing: 0) {
-            List(agents.events) { AgentEventRow(event: $0) }
+            List(agents.events) { AgentEventRow(event: $0).listRowBackground(Color.passFormPage) }
+                .passListPage(.passFormPage)
             HStack {
                 Button("Clear", role: .destructive) { agents.clearLog() }
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.passPrimary().keyboardShortcut(.defaultAction)
             }
             .padding()
         }

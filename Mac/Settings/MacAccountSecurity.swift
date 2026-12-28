@@ -23,21 +23,21 @@ private struct SheetForm<Fields: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title).font(.passTitle(.title2))
-            Text(message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(message).foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             Form { fields() }
-                .formStyle(.grouped)
+                .formStyle(.pass)
                 .scrollDisabled(true)
                 .fixedSize(horizontal: false, vertical: true)
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.pass(.callout))
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger).font(.pass(.callout))
             }
             HStack {
-                Text("Other devices are signed out.").font(.pass(.caption)).foregroundStyle(.secondary)
+                Text("Other devices are signed out.").font(.pass(.caption)).foregroundStyle(Color.passMuted)
                 Spacer()
                 if working { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(action, role: destructive ? .destructive : nil, action: submit)
-                    .keyboardShortcut(.defaultAction)
+                    .passPrimary(destructive: destructive).keyboardShortcut(.defaultAction)
                     .disabled(!enabled || working)
             }
         }
@@ -126,7 +126,7 @@ struct ExtraSecuritySheet: View {
                 StrengthMeter(password: new)
             case .forgot:
                 Text("Your vault is open on this Mac, so you can set a new second password with your account password. Other devices are signed out. If you're signed out everywhere, only your recovery key can open your vault: we can't reset a second password.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.passMuted)
                 SecureField("Account password", text: $first)
                 SecureField("New second password", text: $new)
                 SecureField("Confirm new second password", text: $confirmation)
@@ -134,7 +134,7 @@ struct ExtraSecuritySheet: View {
             case .remove:
                 SecureField("Second password", text: $first)
                 SecureField("Account password", text: $new)
-                Text("Your account password will unlock your vault again.").foregroundStyle(.secondary)
+                Text("Your account password will unlock your vault again.").foregroundStyle(Color.passMuted)
             }
         }
         .onAppear { mode = store.usesSecondPassword ? .change : .add }

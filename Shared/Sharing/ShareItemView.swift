@@ -13,7 +13,7 @@ private struct LinkSheet: ViewModifier {
         let p = PassColors.current(scheme)
         content.scrollContentBackground(.hidden).background(p.background).presentationBackground(p.background).tint(p.link)
         #else
-        content
+        content.passSheet()
         #endif
     }
 }
@@ -73,7 +73,7 @@ struct ShareItemView: View {
     var body: some View {
         NavigationStack {
             Group { if let link { ready(link) } else { options } }
-                .formStyle(.grouped)
+                .formStyle(.pass)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
@@ -116,7 +116,7 @@ struct ShareItemView: View {
                 VStack(alignment: .leading, spacing: Space.sm) {
                     if codes { Note("They'll be able to make codes for this account from now on.") }
                     Note("They get a copy as it is now. Later changes aren't shared\(leftOut).")
-                    if let error { Text(error).font(.pass(.callout)).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading) }
+                    if let error { Text(error).font(.pass(.callout)).foregroundStyle(Color.passDanger).frame(maxWidth: .infinity, alignment: .leading) }
                 }
             }
         }
@@ -193,9 +193,9 @@ struct LinkTimeView: View {
                 } footer: {
                     Note(PeriodRows.note(period, date))
                 }
-                if let error { Section { Text(error).foregroundStyle(.red) } }
+                if let error { Section { Text(error).foregroundStyle(Color.passDanger) } }
             }
-            .formStyle(.grouped)
+            .formStyle(.pass)
             .linkSheet()
             .navigationTitle(link.title ?? "Shared item")
             #if os(iOS)

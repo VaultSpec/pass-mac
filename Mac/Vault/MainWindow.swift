@@ -39,6 +39,8 @@ struct MainWindow: View {
                 } else {
                     ContentUnavailableView("No Item Selected", systemImage: "key.viewfinder",
                                            description: Text("Choose an item, or press ⌘N to add a login."))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background { Color.passPage.ignoresSafeArea() }
                 }
             }
             .macTourSpot("detail", in: spots)
@@ -101,14 +103,14 @@ struct MainWindow: View {
         .focusedSceneValue(\.browser, browser)
         .focusedSceneValue(\.selectedItem, selectedItem)
         .sheet(item: $browser.editing) { request in
-            MacItemEditor(request: request) { saved in browser.selection = saved.id }
+            MacItemEditor(request: request) { saved in browser.selection = saved.id }.passSheet()
         }
-        .sheet(item: $browser.joining) { JoinOrgView(invite: $0) }
+        .sheet(item: $browser.joining) { JoinOrgView(invite: $0).passSheet() }
         .sheet(item: $browser.vaultEditor) { request in
-            MacVaultEditor(vault: request.vault, org: request.org) { id in browser.sidebar = .vault(id) }
+            MacVaultEditor(vault: request.vault, org: request.org) { id in browser.sidebar = .vault(id) }.passSheet()
         }
-        .sheet(item: $browser.sharing) { SharingView(vault: $0) }
-        .sheet(item: $browser.sharingItem) { ShareItemView(item: $0) }
+        .sheet(item: $browser.sharing) { SharingView(vault: $0).passSheet() }
+        .sheet(item: $browser.sharingItem) { ShareItemView(item: $0).passSheet() }
         // Asked for from the menu bar, perhaps before this window was there
         .onChange(of: AppServices.shared.requests.passwordHealth, initial: true) { _, asked in
             guard asked else { return }
@@ -117,10 +119,10 @@ struct MainWindow: View {
         }
         .onChange(of: browser.selection) { if let id = browser.selection { AppServices.shared.recents.add(id) } }
         .sheet(item: $browser.importing) { request in
-            MacImportView(dropped: request.file) { vault in browser.sidebar = .vault(vault) }
+            MacImportView(dropped: request.file) { vault in browser.sidebar = .vault(vault) }.passSheet()
         }
         .sheet(isPresented: $browser.exporting) {
-            MacExportView { message in browser.show(message) }
+            MacExportView { message in browser.show(message) }.passSheet()
         }
         // An export file dropped anywhere on the window starts an import.
         .dropDestination(for: URL.self) { urls, _ in
@@ -132,13 +134,11 @@ struct MainWindow: View {
         .overlay {
             if dropTargeted {
                 RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(.tint, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
-                    .background(.tint.opacity(0.06), in: .rect(cornerRadius: 14))
+                    .strokeBorder(Ember, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+                    .background(Ember.opacity(0.06), in: .rect(cornerRadius: 14))
                     .overlay {
                         Label("Drop to import", systemImage: "square.and.arrow.down")
-                            .font(.passTitle(.title3))
-                            .padding(.horizontal, 16).padding(.vertical, 10)
-                            .glassEffect(.regular, in: .capsule)
+                            .passToast()
                     }
                     .padding(8)
                     .allowsHitTesting(false)
@@ -170,9 +170,7 @@ struct MainWindow: View {
         .overlay(alignment: .bottom) {
             if let toast = browser.toast {
                 Label(toast, systemImage: "checkmark.circle.fill")
-                    .font(.pass(.callout, weight: .medium))
-                    .padding(.horizontal, 14).padding(.vertical, 9)
-                    .glassEffect(.regular, in: .capsule)
+                    .passToast()
                     .padding(.bottom, 18)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .accessibilityAddTraits(.updatesFrequently)
@@ -229,22 +227,26 @@ private struct SidebarView: View {
             }
             Section {
                 row("All Items", .icon(.squaresFour), .all)
-                row("Favorites", .icon(.star), .favorites, tint: Favorite)
+                row("Favorites", .icon(.star), .favorites, tint: .passFavorite)
                 if count(.codes) > 0 {
                     row("One-Time Codes", .icon(.clockCountdown), .codes, tint: ItemType.oneTimeCode.tint, spot: "side.codes")
                 }
                 if store.hasShared || browser.sidebar == .shared {
-                    Label { Text("Shared") } icon: { SidebarIcon(image: Image(systemName: "person.2")) }
-                        .badge(store.links.count(where: \.isActive) + store.sharedVaults.count).tag(SidebarSelection.shared)
+                    Label { title("Shared", .shared, count: store.links.count(where: \.isActive) + store.sharedVaults.count) } icon: { SidebarIcon(image: Image(systemName: "person.2")) }
+                        .passRow(selected: browser.sidebar == .shared, on: .passSide)
+                        .tag(SidebarSelection.shared)
                 }
                 // The tour's spot goes inside the tag: outside it, the list can't see the tag and the row can't be selected
-                Label { Text("Password Health") } icon: { SidebarIcon(image: Image(systemName: "heart")) }
+                Label { title("Password Health", .health) } icon: { SidebarIcon(image: Image(systemName: "heart")) }
                     .macTourSpot("side.health", in: spots)
+                    .passRow(selected: browser.sidebar == .health, on: .passSide)
                     .tag(SidebarSelection.health)
             }
             if !types.isEmpty {
-                Section("Categories") {
+                Section {
                     ForEach(types) { type in row(type.plural, type.glyph, .type(type), tint: type.tint) }
+                } header: {
+                    Text("Categories").foregroundStyle(Color.passFaint)
                 }
             }
             ForEach(store.vaultGroups) { group in
@@ -252,11 +254,11 @@ private struct SidebarView: View {
                     ForEach(group.vaults) { vault in vaultRow(vault, in: group) }
                 } header: {
                     HStack {
-                        Text(group.org?.name ?? "Vaults").help(group.access)
+                        Text(group.org?.name ?? "Vaults").foregroundStyle(Color.passFaint).help(group.access)
                         Spacer()
                         if group.org?.canCreateVaults != false {
                             Button { browser.vaultEditor = .init(vault: nil, org: group.org) } label: { Image(systemName: "plus") }
-                                .buttonStyle(.borderless)
+                                .passLinkButton()
                                 .help(group.org == nil ? "New Vault" : "New Work Vault")
                                 .accessibilityLabel(group.org.map { "New Vault at \($0.name)" } ?? "New Vault")
                         }
@@ -265,6 +267,7 @@ private struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .passListPage(.passSide)
         .safeAreaInset(edge: .top, spacing: 0) { SidebarBrand() }
         .safeAreaInset(edge: .bottom) { SyncFooter() }
     }
@@ -289,31 +292,41 @@ private struct SidebarView: View {
             }
     }
 
+    /// The name, and how many items are there. The count is part of the row rather than a badge so it keeps its colour.
+    private func title(_ name: String, _ selection: SidebarSelection, count: Int = 0) -> some View {
+        HStack(spacing: 6) {
+            Text(name).foregroundStyle(Color.passText).lineLimit(1)
+            Spacer(minLength: 0)
+            if count > 0 {
+                Text("\(count)").font(.pass(.caption)).monospacedDigit()
+                    .foregroundStyle(browser.sidebar == selection ? Color.passMuted : Color.passFaint)
+            }
+        }
+    }
+
     private func row(_ title: String, _ glyph: PassGlyph, _ selection: SidebarSelection, tint: Color? = nil,
                      help: String? = nil, spot: String? = nil) -> some View {
         Label {
-            Text(title)
+            self.title(title, selection, count: count(selection))
         } icon: {
             SidebarIcon(image: glyph.image.resizable(), tint: tint)
                 .scaledToFit()
                 .frame(width: 18, height: 18)
         }
-            .badge(count(selection))
             .help(help ?? "")
             .macTourSpot(spots, spot)
+            .passRow(selected: browser.sidebar == selection, on: .passSide)
             .tag(selection)
     }
 }
 
-/// A sidebar row's icon: in its colour, or the text's on the selected row, where the accent colour would vanish into
-/// the highlight.
+/// A sidebar row's icon: link blue, or its own colour. The selected row's soft slate leaves both readable.
 private struct SidebarIcon: View {
-    @Environment(\.backgroundProminence) private var prominence
     let image: Image
     var tint: Color?
 
     var body: some View {
-        image.foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint))
+        image.foregroundStyle(tint ?? .passLink)
     }
 }
 
@@ -327,7 +340,7 @@ private struct SyncFooter: View {
                 ProgressView().controlSize(.small)
                 Text("Syncing…")
             } else if let error = store.lastSyncError {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.passWarning)
                 Text(error).lineLimit(1).help(error)
             } else {
                 Image(systemName: store.isDemo ? "theatermasks" : "checkmark.icloud")
@@ -336,9 +349,11 @@ private struct SyncFooter: View {
             Spacer(minLength: 0)
         }
         .font(.pass(.caption))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.passMuted)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .background(Color.passSide)
+        .overlay(alignment: .top) { Rectangle().fill(Color.passOutline).frame(height: 1) }
     }
 }
 
@@ -372,12 +387,14 @@ private struct ItemListView: View {
         List(selection: $browser.selection) {
             ForEach(items) { item in
                 ItemRow(item: item)
+                    .passRow(selected: browser.selection == item.id, on: .passPage)
                     .tag(item.id)
                     .draggable(item.id)
                     .contextMenu { menu(for: item) }
             }
         }
         .listStyle(.inset)
+        .passListPage(.passPage)
         .navigationTitle(title)
         .navigationSubtitle("\(items.count) item\(items.count == 1 ? "" : "s")")
         .overlay {
@@ -426,14 +443,14 @@ private struct ItemRow: View {
         HStack(spacing: 10) {
             ItemIcon(payload: p, size: 32)
             VStack(alignment: .leading, spacing: 1) {
-                Text(p.displayTitle).font(.pass(.body, weight: .medium)).lineLimit(1)
+                Text(p.displayTitle).font(.pass(.body, weight: .medium)).foregroundStyle(Color.passText).lineLimit(1)
                 if !p.subtitle.isEmpty {
-                    Text(p.subtitle).font(.pass(.callout)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(p.subtitle).font(.pass(.callout)).foregroundStyle(Color.passMuted).lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
             if p.favorite {
-                Image(systemName: "star.fill").font(.pass(.caption)).foregroundStyle(.yellow).accessibilityLabel("Favorite")
+                Image(systemName: "star.fill").font(.pass(.caption)).foregroundStyle(Color.passFavorite).accessibilityLabel("Favorite")
             }
         }
         .padding(.vertical, 3)
@@ -453,7 +470,7 @@ private struct NewItemPicker: View {
                 VStack(alignment: .leading, spacing: 18) {
                     ForEach(newItemGroups, id: \.0) { group in
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(group.0).font(.pass(.subheadline, weight: .semibold)).foregroundStyle(.secondary)
+                            Text(group.0).font(.pass(.subheadline, weight: .semibold)).foregroundStyle(Color.passMuted)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
                                 ForEach(group.1) { type in
                                     Button { choose(type) } label: {
@@ -466,7 +483,7 @@ private struct NewItemPicker: View {
                                         .contentShape(.rect)
                                     }
                                     .buttonStyle(.plain)
-                                    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+                                    .passCard(radius: 10)
                                 }
                             }
                         }
@@ -480,5 +497,6 @@ private struct NewItemPicker: View {
         }
         .padding(20)
         .frame(width: 560, height: 520)
+        .passSheet()
     }
 }

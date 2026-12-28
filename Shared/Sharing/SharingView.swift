@@ -67,24 +67,24 @@ struct SharingView: View {
             Section {
                 LabeledContent(vault.name, value: vault.isOwner ? "You're the owner" : "You're “\(Sharing.roleName(vault.role))”")
                 if !vault.isDirect {
-                    Text("Through \(vault.through.formatted(.list(type: .and))).").font(.pass(.callout)).foregroundStyle(.secondary)
+                    Text("Through \(vault.through.formatted(.list(type: .and))).").font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
                 if vault.role == "viewer" {
-                    Text("You can view and copy, not change anything.").font(.pass(.callout)).foregroundStyle(.secondary)
+                    Text("You can view and copy, not change anything.").font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
                 if let org = store.org(of: vault) {
-                    Text("Belongs to \(org.name). Its owners can open it.").font(.pass(.callout)).foregroundStyle(.secondary)
+                    Text("Belongs to \(org.name). Its owners can open it.").font(.pass(.callout)).foregroundStyle(Color.passMuted)
                 }
                 if let mine, let by = mine.by, by.fingerprint != store.myFingerprint {
                     if mine.status == .failed {
                         Label {
                             Text("The signature on your access doesn't match. Don't trust what's in this vault until you've checked with \(by.email).")
-                        } icon: { Image(systemName: "exclamationmark.shield.fill").foregroundStyle(.red) }
+                        } icon: { Image(systemName: "exclamationmark.shield.fill").foregroundStyle(Color.passDanger) }
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(mine.status == .verified ? "Shared with you by \(by.email), signed with their key."
                                  : "Shared with you by \(by.email). Their app didn't sign it, so it can't be checked yet.")
-                            Text(by.fingerprint).font(.passMono(.callout)).foregroundStyle(.secondary).textSelection(.enabled)
+                            Text(by.fingerprint).font(.passMono(.callout)).foregroundStyle(Color.passMuted).textSelection(.enabled)
                         }
                     }
                 }
@@ -100,7 +100,7 @@ struct SharingView: View {
                 Section {
                     Label {
                         Text("\(removed) no longer has access. Change the passwords in this vault that they knew, starting with the most important.")
-                    } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.passWarning) }
                     Button("OK") { self.removed = nil }
                 }
             }
@@ -132,7 +132,7 @@ struct SharingView: View {
             }
 
             if let error {
-                Section { Text(error).foregroundStyle(.red) }
+                Section { Text(error).foregroundStyle(Color.passDanger) }
             }
 
             if vault.canLeave {
@@ -141,7 +141,7 @@ struct SharingView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .confirmationDialog("Remove \(removing?.email ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { member in
             Button("Remove", role: .destructive) { remove(member) }
@@ -181,7 +181,7 @@ struct SharingView: View {
                 .fixedSize()
                 .disabled(busy != nil)
             } else {
-                Text(Sharing.roleName(t.role)).foregroundStyle(.secondary)
+                Text(Sharing.roleName(t.role)).foregroundStyle(Color.passMuted)
             }
         }
     }
@@ -193,10 +193,10 @@ struct SharingView: View {
                 Text(m.isMe ? "\(m.email) (you)" : m.email).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
                 grantLine(m.grant, by: m.addedByEmail)
                 if m.person?.keyStatus == .changed {
-                    Text("Key changed since you last shared with them").font(.pass(.caption)).foregroundStyle(.orange)
+                    Text("Key changed since you last shared with them").font(.pass(.caption)).foregroundStyle(Color.passWarning)
                 }
                 if let person = m.person, !m.isMe {
-                    Text(person.fingerprint).font(.passMono(.caption)).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(person.fingerprint).font(.passMono(.caption)).foregroundStyle(Color.passMuted).textSelection(.enabled)
                 }
             }
             Spacer(minLength: 8)
@@ -213,7 +213,7 @@ struct SharingView: View {
                 .fixedSize()
                 .disabled(busy != nil)
             } else {
-                Text(Sharing.roleName(m.role)).foregroundStyle(.secondary)
+                Text(Sharing.roleName(m.role)).foregroundStyle(Color.passMuted)
             }
         }
     }
@@ -222,9 +222,9 @@ struct SharingView: View {
         let by = email.map { " by \($0)" } ?? ""
         switch grant {
         case .owner: EmptyView()
-        case .verified: Label("Added\(by) · signed", systemImage: "checkmark.seal.fill").font(.pass(.caption)).foregroundStyle(.secondary)
-        case .failed: Label("Added\(by) · signature doesn't match", systemImage: "exclamationmark.shield.fill").font(.pass(.caption)).foregroundStyle(.red)
-        case .unverified: Text("Added\(by) · not signed").font(.pass(.caption)).foregroundStyle(.secondary)
+        case .verified: Label("Added\(by) · signed", systemImage: "checkmark.seal.fill").font(.pass(.caption)).foregroundStyle(Color.passMuted)
+        case .failed: Label("Added\(by) · signature doesn't match", systemImage: "exclamationmark.shield.fill").font(.pass(.caption)).foregroundStyle(Color.passDanger)
+        case .unverified: Text("Added\(by) · not signed").font(.pass(.caption)).foregroundStyle(Color.passMuted)
         }
     }
 
@@ -233,15 +233,15 @@ struct SharingView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(invite.email).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
                 Text("\(Sharing.roleName(invite.role)) · \(invite.user_id != nil ? "Has set up Pass, ready to share" : "Waiting for them to set up Pass")")
-                    .font(.pass(.caption)).foregroundStyle(.secondary)
+                    .font(.pass(.caption)).foregroundStyle(Color.passMuted)
             }
             Spacer()
             if busy == invite.id { ProgressView().controlSize(.small) }
             if invite.user_id != nil {
-                Button("Share") { shareInvited(invite) }.buttonStyle(.borderedProminent).disabled(busy != nil)
+                Button("Share") { shareInvited(invite) }.passPrimary().disabled(busy != nil)
             }
             Button(role: .destructive) { cancel(invite) } label: { Image(systemName: "xmark") }
-                .buttonStyle(.borderless)
+                .passLinkButton()
                 .accessibilityLabel("Cancel invitation for \(invite.email)")
                 .disabled(busy != nil)
         }
@@ -327,13 +327,13 @@ private struct AddColleagueView: View {
                 } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
                 RolePicker(role: $role)
             } header: { Text("Someone at \(org)") } footer: { Text(Sharing.roleHint(role)) }
-            if let error { Section { Text(error).foregroundStyle(.red) } }
+            if let error { Section { Text(error).foregroundStyle(Color.passDanger) } }
             Section {
                 Button(action: share) { HStack { Text("Share"); if working { Spacer(); ProgressView() } } }
                     .disabled(chosen.isEmpty || working)
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .navigationTitle("Add a Person")
         .task { do { people = try await store.colleagues(for: vault) } catch { self.error = error.localizedDescription } }
     }
@@ -376,13 +376,13 @@ private struct AddTeamView: View {
             } footer: {
                 Text("\(Sharing.roleHint(role)). People who join the team later can open the vault too.")
             }
-            if let error { Section { Text(error).foregroundStyle(.red) } }
+            if let error { Section { Text(error).foregroundStyle(Color.passDanger) } }
             Section {
                 Button(action: share) { HStack { Text("Share"); if working { Spacer(); ProgressView() } } }
                     .disabled(chosen.isEmpty || working)
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .navigationTitle("Add a Team")
         .task { do { teams = try await store.teams(for: vault) } catch { self.error = error.localizedDescription } }
     }
@@ -432,7 +432,7 @@ private struct AddPersonView: View {
                           systemImage: "envelope")
                 }
             }
-            if let error { Section { Text(error).foregroundStyle(.red) } }
+            if let error { Section { Text(error).foregroundStyle(Color.passDanger) } }
             Section {
                 if noAccount {
                     Button(action: invite) { HStack { Text("Send Invitation"); if working { Spacer(); ProgressView() } } }
@@ -443,7 +443,7 @@ private struct AddPersonView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .navigationTitle("Add a Person")
     }
 
@@ -502,7 +502,7 @@ private struct ConfirmPersonView: View {
                 if changed {
                     Label {
                         Text("**Their key is different from the one this device saw before.** That happens when someone resets their account, but it's also what an attack would look like. Call them, or meet, and compare the fingerprint below before you share.")
-                    } icon: { Image(systemName: "exclamationmark.shield.fill").foregroundStyle(.red) }
+                    } icon: { Image(systemName: "exclamationmark.shield.fill").foregroundStyle(Color.passDanger) }
                 } else if person.keyStatus == .new {
                     Label("For vaults that matter, compare fingerprints with them on a call or in person. If they match, nobody in between, VaultSpec included, can read what you share.",
                           systemImage: "info.circle")
@@ -518,7 +518,7 @@ private struct ConfirmPersonView: View {
             if changed {
                 Section { Toggle("I compared fingerprints with them and they match", isOn: $checked) }
             }
-            if let error { Section { Text(error).foregroundStyle(.red) } }
+            if let error { Section { Text(error).foregroundStyle(Color.passDanger) } }
             Section {
                 Button(role: changed ? .destructive : nil, action: share) {
                     HStack { Text("Share “\(vault.name)”"); if working { Spacer(); ProgressView() } }
@@ -526,7 +526,7 @@ private struct ConfirmPersonView: View {
                 .disabled(working || (changed && !checked))
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .navigationTitle("Share")
     }
 

@@ -70,10 +70,10 @@ let Ember = Color(red: 0xD8 / 255, green: 0x3A / 255, blue: 0x16 / 255)
 /// Was the second stop of the old ember-to-magenta gradient; now the family's link blue, for the few places that
 /// needed a second colour.
 let Magenta = Color(red: 0x3B / 255, green: 0x63 / 255, blue: 0xB8 / 255)
-let Danger = Color(red: 0xD9 / 255, green: 0x4A / 255, blue: 0x42 / 255)
-let Warning = Color(red: 0xC8 / 255, green: 0x8A / 255, blue: 0x1C / 255)
-let Success = Color(red: 0x3F / 255, green: 0x9A / 255, blue: 0x6E / 255)
-let Favorite = Color(red: 0xC9 / 255, green: 0x8A / 255, blue: 0x1E / 255)
+/// Status colours, each with its own light and dark value.
+let Danger = Color.passDanger
+let Warning = Color.passWarning
+let Success = Color.passSuccess
 
 enum Space {
     static let xs: CGFloat = 4
@@ -199,6 +199,6 @@ private struct PassCardModifier: ViewModifier {
 
     private func borderStyle(_ p: PassColors.Palette) -> AnyShapeStyle {
         if selected { return AnyShapeStyle(p.text) }
-        return AnyShapeStyle(p.outline)
+        return AnyShapeStyle(Color.passOutline)
     }
 }

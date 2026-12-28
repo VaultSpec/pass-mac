@@ -50,7 +50,7 @@ enum ApprovalPanel {
                     answer.give(ok)
                 }
             }
-            panel.contentView = NSHostingView(rootView: ApprovalView(request: request, model: model).font(.pass(.body)))
+            panel.contentView = NSHostingView(rootView: ApprovalView(request: request, model: model).font(.pass(.body)).tint(.passLink))
             panel.onEscape = { answer.give(false) }
             panel.present()
 
@@ -155,7 +155,7 @@ private struct ApprovalView: View {
                 LogoBadge(size: 22)
                 Text("VaultSpec Pass").font(.pass(.callout, weight: .semibold))
                 Spacer()
-                Text("SSH key request").font(.pass(.callout)).foregroundStyle(.secondary)
+                Text("SSH key request").font(.pass(.callout)).foregroundStyle(Color.passMuted)
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
@@ -193,7 +193,7 @@ private struct ApprovalView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(request.keyName).font(.pass(.body, weight: .medium)).lineLimit(1)
-                    Text("to \(request.action)").font(.pass(.callout)).foregroundStyle(.secondary)
+                    Text("to \(request.action)").font(.pass(.callout)).foregroundStyle(Color.passMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -219,7 +219,7 @@ private struct ApprovalView: View {
             if !request.forwarded {
                 @Bindable var model = model
                 HStack {
-                    Text("Ask again").foregroundStyle(.secondary)
+                    Text("Ask again").foregroundStyle(Color.passMuted)
                     Spacer()
                     Picker("Ask again", selection: $model.lasts) {
                         ForEach(ApprovalPicker.choices, id: \.self) { Text(askAgain($0)).tag($0) }
@@ -239,7 +239,7 @@ private struct ApprovalView: View {
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 if model.biometrics && !model.touchIDFailed {
-                    Text("Touch ID to allow").foregroundStyle(.secondary)
+                    Text("Touch ID to allow").foregroundStyle(Color.passMuted)
                     TouchIDButton(context: model.context) {
                         let start = model.touchIDShown
                         model.touchIDShown = nil
@@ -247,10 +247,10 @@ private struct ApprovalView: View {
                     }
                         .frame(width: 30, height: 30)
                 } else {
-                    if model.touchIDFailed { Text("Touch ID didn't match").font(.pass(.callout)).foregroundStyle(.secondary) }
+                    if model.touchIDFailed { Text("Touch ID didn't match").font(.pass(.callout)).foregroundStyle(Color.passMuted) }
                     Button("Allow…", action: model.allowWithPassword)
                         .controlSize(.large)
-                        .buttonStyle(.borderedProminent)
+                        .passPrimary()
                 }
             }
             .padding(.horizontal, 18)

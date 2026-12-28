@@ -96,7 +96,7 @@ struct MacItemEditor: View {
                     } else if showNoMatchHint {
                         Label("Not a known site. Add its address under Websites.", systemImage: "globe")
                             .font(.pass(.callout))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.passMuted)
                     }
                     if isNew && editableVaults.count > 1 {
                         Picker("Vault", selection: $vaultID) { VaultOptions() }
@@ -106,7 +106,7 @@ struct MacItemEditor: View {
 
                 Section {
                     ForEach(editType.fields, id: \.key) { spec in field(spec) }
-                    if let codeProblem { Text(codeProblem).foregroundStyle(.red).font(.pass(.callout)) }
+                    if let codeProblem { Text(codeProblem).foregroundStyle(Color.passDanger).font(.pass(.callout)) }
                 }
 
                 if editType == .environment {
@@ -122,13 +122,13 @@ struct MacItemEditor: View {
                                     .textContentType(.URL)
                                 if urls.count > 1 {
                                     Button { urls.remove(at: index) } label: { Image(systemName: "minus.circle") }
-                                        .buttonStyle(.borderless)
+                                        .passLinkButton()
                                         .help("Remove website")
                                 }
                             }
                         }
                         Button("Add Website", systemImage: "plus") { urls.append("") }
-                            .buttonStyle(.borderless)
+                            .passLinkButton()
                     } header: {
                         FieldLabel(text: "Websites", style: .website, glyph: 18)
                     }
@@ -144,7 +144,7 @@ struct MacItemEditor: View {
                                 TextField("Value", text: $custom.value).labelsHidden()
                             }
                             Button { customFields.removeAll { $0.id == custom.id } } label: { Image(systemName: "minus.circle") }
-                                .buttonStyle(.borderless)
+                                .passLinkButton()
                                 .help("Remove field")
                         }
                     }
@@ -164,22 +164,22 @@ struct MacItemEditor: View {
                         HStack {
                             Label(file.name, systemImage: "doc")
                             Spacer()
-                            Text(formatBytes(file.size)).foregroundStyle(.secondary)
+                            Text(formatBytes(file.size)).foregroundStyle(Color.passMuted)
                             Button { keptFiles.removeAll { $0.id == file.id } } label: { Image(systemName: "minus.circle") }
-                                .buttonStyle(.borderless)
+                                .passLinkButton()
                         }
                     }
                     ForEach(newFiles) { file in
                         HStack {
                             Label(file.name, systemImage: "doc.badge.plus")
                             Spacer()
-                            Text(formatBytes(file.data.count)).foregroundStyle(.secondary)
+                            Text(formatBytes(file.data.count)).foregroundStyle(Color.passMuted)
                             Button { newFiles.removeAll { $0.id == file.id } } label: { Image(systemName: "minus.circle") }
-                                .buttonStyle(.borderless)
+                                .passLinkButton()
                         }
                     }
                     Button("Attach Files…", systemImage: "paperclip") { pickingFiles = true }
-                        .buttonStyle(.borderless)
+                        .passLinkButton()
                 } header: {
                     FieldLabel(text: "Files", style: .files, glyph: 18)
                 }
@@ -197,21 +197,21 @@ struct MacItemEditor: View {
                     Toggle("Favorite", isOn: $favorite)
                 }
             }
-            .formStyle(.grouped)
+            .formStyle(.pass)
             .font(.pass(.body))
             .onChange(of: title) { refreshSuggestions() }
 
             Divider()
             HStack {
                 if let error {
-                    Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).lineLimit(2)
+                    Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger).lineLimit(2)
                 }
                 Spacer()
                 if working { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button(isNew ? "Add" : "Save", action: save)
-                    .keyboardShortcut(.defaultAction)
+                    .passPrimary().keyboardShortcut(.defaultAction)
                     .disabled(cannotSave)
             }
             .padding(14)
@@ -329,7 +329,7 @@ struct MacItemEditor: View {
 
     private func generateButton(_ key: String, kind: GeneratorPopover.Kind) -> some View {
         Button { generatorFor = key } label: { Image(systemName: "wand.and.sparkles") }
-            .buttonStyle(.borderless)
+            .passLinkButton()
             .help("Generate a \(kind == .pin ? "PIN" : kind.rawValue)")
             .popover(isPresented: Binding(get: { generatorFor == key },
                                           set: { if !$0 { generatorFor = nil } })) {
@@ -388,7 +388,7 @@ private struct RevealableField<Extra: View>: View {
             .textFieldStyle(.plain)
         } trailing: {
             Button { shown.toggle() } label: { Image(systemName: shown ? "eye.slash" : "eye") }
-                .buttonStyle(.borderless)
+                .passLinkButton()
                 .help(shown ? "Conceal" : "Reveal")
             extra()
         }
@@ -439,7 +439,7 @@ struct GeneratorPopover: View {
                 preview
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: regenerate) { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(.borderless)
+                    .passLinkButton()
                     .help("Generate another")
             }
             switch kind {
@@ -479,9 +479,9 @@ struct GeneratorPopover: View {
                 }
             }
             HStack {
-                Text(caption).font(.pass(.caption)).foregroundStyle(.secondary)
+                Text(caption).font(.pass(.caption)).foregroundStyle(Color.passMuted)
                 Spacer()
-                Button("Use \(noun)") { use(value) }.keyboardShortcut(.defaultAction)
+                Button("Use \(noun)") { use(value) }.passPrimary().keyboardShortcut(.defaultAction)
             }
         }
         .padding(16)
@@ -498,7 +498,7 @@ struct GeneratorPopover: View {
                     Text(String(digit))
                         .font(.passMono(.title3, weight: .semibold))
                         .frame(minWidth: 18, maxWidth: 26, minHeight: 34)
-                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .passCard(radius: 6)
                 }
             }
             .accessibilityElement(children: .ignore)

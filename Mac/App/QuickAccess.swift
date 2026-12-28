@@ -92,7 +92,7 @@ final class QuickAccess {
         panel.isReleasedWhenClosed = false
         panel.title = "Quick Access"
         panel.closed = { [weak self] in self?.hide() }
-        panel.contentView = NSHostingView(rootView: QuickAccessView(close: { [weak self] in self?.hide() }).font(.pass(.body)).environment(store))
+        panel.contentView = NSHostingView(rootView: QuickAccessView(close: { [weak self] in self?.hide() }).font(.pass(.body)).environment(store).tint(.passLink))
         let mouse = NSEvent.mouseLocation
         if let screen = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame {
             panel.setFrameOrigin(NSPoint(x: screen.midX - 280, y: screen.minY + screen.height * 0.72 - 280))
@@ -143,7 +143,7 @@ private struct QuickAccessView: View {
         let results = results
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(Color.passMuted)
                 TextField("Search VaultSpec Pass", text: $search)
                     .textFieldStyle(.plain).font(.pass(.title3)).focused($focused)
                     .onKeyPress(.upArrow) { move(-1, results.count) }
@@ -168,25 +168,25 @@ private struct QuickAccessView: View {
                             HStack(spacing: 10) {
                                 ItemIcon(payload: item.payload, size: 30)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(item.payload.displayTitle).lineLimit(1)
+                                    Text(item.payload.displayTitle).foregroundStyle(Color.passText).lineLimit(1)
                                     if !item.payload.subtitle.isEmpty {
-                                        Text(item.payload.subtitle).font(.pass(.caption)).foregroundStyle(.secondary).lineLimit(1)
+                                        Text(item.payload.subtitle).font(.pass(.caption)).foregroundStyle(Color.passMuted).lineLimit(1)
                                     }
                                 }
                                 Spacer()
                                 if index == selected, item.payload.oneTimeSetup != nil {
-                                    Image(systemName: "clock").foregroundStyle(.secondary).accessibilityLabel("Has a one-time code")
+                                    Image(systemName: "clock").foregroundStyle(Color.passMuted).accessibilityLabel("Has a one-time code")
                                 }
                             }
                             .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(index == selected ? AnyShapeStyle(.selection) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8))
+                            .background(index == selected ? Ember.opacity(0.16) : .clear, in: .rect(cornerRadius: 8))
                             .contentShape(.rect)
                             .accessibilityElement(children: .combine)
                             .onTapGesture { selected = index; copySecret(item) }
                             .accessibilityAddTraits(index == selected ? [.isButton, .isSelected] : .isButton)
                             .id(item.id)
                         }
-                        if results.isEmpty { Text("No results").foregroundStyle(.secondary).padding(.top, 40) }
+                        if results.isEmpty { Text("No results").foregroundStyle(Color.passMuted).padding(.top, 40) }
                     }
                     .padding(8)
                 }
@@ -194,14 +194,14 @@ private struct QuickAccessView: View {
             }
             Divider()
             Text("↩ copy password or key    ⇧↩ username    ⌥↩ one-time code    ⌘↩ open")
-                .font(.pass(.caption)).foregroundStyle(.secondary)
+                .font(.pass(.caption)).foregroundStyle(Color.passMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.vertical, 9)
         }
         .frame(width: 560, height: 420)
-        .background(.regularMaterial, in: .rect(cornerRadius: 16))
+        .background(Color.passPage, in: .rect(cornerRadius: 16))
         .clipShape(.rect(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.separator) }
+        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.passStrong) }
         .onAppear { focused = true }
         .onChange(of: search) { selected = 0 }
     }

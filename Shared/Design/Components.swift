@@ -210,15 +210,15 @@ struct CountdownRing: View {
 
     private var tint: Color {
         switch remaining {
-        case ...5: Danger
-        case ...10: Warning
-        default: Accent.text(.dark)
+        case ...5: .passDanger
+        case ...10: .passWarning
+        default: .passAccentText
         }
     }
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.gray.opacity(0.28), lineWidth: 3.5)
+            Circle().stroke(Color.passStrong, lineWidth: 3.5)
             Circle()
                 .trim(from: 0, to: CGFloat(remaining) / CGFloat(period))
                 .stroke(tint, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))

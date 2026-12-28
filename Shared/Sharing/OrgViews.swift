@@ -25,7 +25,7 @@ struct OrgLogo: View {
             if let image { image.resizable().scaledToFit() } else {
                 Text(name.prefix(1).uppercased()).font(.pass(size: size * 0.45, weight: .bold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.quaternary)
+                    .background(Color.passRaised)
             }
         }
         .frame(width: size, height: size)
@@ -50,7 +50,7 @@ struct OrgNotices: View {
                 Text("**\(Text(verbatim: invite.org_name))** invited you").font(.pass(.callout)).lineLimit(2)
                 Spacer(minLength: 4)
                 Button("View") { onView(invite) }
-                    .buttonStyle(.borderedProminent).controlSize(.small)
+                    .passPrimary().controlSize(.small)
                     .accessibilityLabel("View \(invite.org_name)'s invitation")
             }
         }
@@ -59,7 +59,7 @@ struct OrgNotices: View {
                 Text(text(org)).font(.pass(.callout)).fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: org.problem == nil ? "building.2" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(org.problem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.orange))
+                    .foregroundStyle(org.problem == nil ? AnyShapeStyle(Color.passMuted) : AnyShapeStyle(Color.passWarning))
             }
         }
     }
@@ -93,7 +93,7 @@ struct JoinOrgView: View {
                         OrgLogo(name: invite.org_name, logo: invite.logo, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(invite.org_name).font(.pass(.headline, weight: .semibold))
-                            Text("Invited by \(invite.invited_by) as \(Orgs.roleName(invite.role))").font(.pass(.caption)).foregroundStyle(.secondary)
+                            Text("Invited by \(invite.invited_by) as \(Orgs.roleName(invite.role))").font(.pass(.caption)).foregroundStyle(Color.passMuted)
                         }
                     }
                 }
@@ -111,7 +111,7 @@ struct JoinOrgView: View {
                         Label("Its admins can sign you out of VaultSpec Pass on all your devices, for example if one is lost.", systemImage: "key")
                         Label("Its owners, admins and auditors can see when you sign in, and when you open, copy, use or export something from a work vault.", systemImage: "clock.arrow.circlepath")
                     }
-                    if let error { Section { Text(error).foregroundStyle(.red) } }
+                    if let error { Section { Text(error).foregroundStyle(Color.passDanger) } }
                     Section {
                         Button(action: accept) { HStack { Text("Accept"); if working { Spacer(); ProgressView().controlSize(.small) } } }
                         Button("Decline", role: .destructive) { declining = true }
@@ -119,7 +119,7 @@ struct JoinOrgView: View {
                     .disabled(working)
                 }
             }
-            .formStyle(.grouped)
+            .formStyle(.pass)
             .navigationTitle(accepted ? "You've accepted" : "Join \(invite.org_name)?")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -183,14 +183,14 @@ struct WorkVaultHint: View {
     var body: some View {
         if let suggestion {
             HStack(spacing: 12) {
-                Image(systemName: "building.2").foregroundStyle(.secondary)
+                Image(systemName: "building.2").foregroundStyle(Color.passMuted)
                 Text("This looks like a work login for \(suggestion.org.name).").font(.pass(.callout))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button("Use “\(suggestion.vault.name)”") { vaultID = suggestion.vault.id }.buttonStyle(.bordered).controlSize(.small)
             }
         } else if let chosen {
-            Text("\(chosen.name)'s owners can open this vault.").font(.pass(.caption)).foregroundStyle(.secondary)
+            Text("\(chosen.name)'s owners can open this vault.").font(.pass(.caption)).foregroundStyle(Color.passMuted)
         }
     }
 }

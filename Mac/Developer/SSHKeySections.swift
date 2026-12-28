@@ -45,19 +45,19 @@ struct SSHKeySections: View {
         Section {
             let keys = agent.keyStatuses
             if store.phase != .unlocked {
-                Text("Unlock Pass to see your keys.").foregroundStyle(.secondary)
+                Text("Unlock Pass to see your keys.").foregroundStyle(Color.passMuted)
             } else if keys.isEmpty {
                 Text("No SSH keys yet. Add an SSH Key item, or import one, and it's offered automatically.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.passMuted)
             }
             if let error = agent.storageError {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passWarning)
             }
             ForEach(keys) { row($0) }
         } header: {
             Text("Keys")
         }
-        .sheet(item: $hostSetup) { SSHHostSheet(key: $0) }
+        .sheet(item: $hostSetup) { SSHHostSheet(key: $0).passSheet() }
 
         if store.phase == .unlocked, store.vaults.count > 1 {
             Section {
@@ -80,12 +80,12 @@ struct SSHKeySections: View {
                 ForEach(agent.events.prefix(showingLog ? SSHAgentService.maxEvents : 8)) { event in
                     HStack(alignment: .firstTextBaseline) {
                         Image(systemName: event.allowed ? "checkmark.circle" : "xmark.circle")
-                            .foregroundStyle(event.allowed ? .green : .red)
+                            .foregroundStyle(event.allowed ? Color.passSuccess : Color.passDanger)
                             .accessibilityLabel(event.allowed ? "Allowed" : "Denied")
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(event.client) · \(event.keyName)")
                             Text("\(event.purpose) · \(event.date.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.pass(.caption)).foregroundStyle(.secondary)
+                                .font(.pass(.caption)).foregroundStyle(Color.passMuted)
                         }
                     }
                 }
@@ -107,16 +107,16 @@ struct SSHKeySections: View {
             if open { expanded.remove(key.id) } else { expanded.insert(key.id) }
         } label: {
             HStack(alignment: .firstTextBaseline) {
-                Image(systemName: "chevron.right").rotationEffect(.degrees(open ? 90 : 0)).font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").rotationEffect(.degrees(open ? 90 : 0)).font(.caption).foregroundStyle(Color.passMuted)
                 Image(systemName: key.problem == nil ? "key.fill" : "exclamationmark.triangle")
-                    .foregroundStyle(key.problem == nil ? AnyShapeStyle(.tint) : AnyShapeStyle(.orange))
+                    .foregroundStyle(key.problem == nil ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.passWarning))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(key.title)
                     Text(key.problem ?? "\(key.type) · \(key.fingerprint)")
-                        .font(.pass(.caption)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        .font(.pass(.caption)).foregroundStyle(Color.passMuted).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer()
-                if !agent.settings.offers(item: key.id, vault: key.vaultID) { Text("Off").foregroundStyle(.secondary) }
+                if !agent.settings.offers(item: key.id, vault: key.vaultID) { Text("Off").foregroundStyle(Color.passMuted) }
             }
             .contentShape(.rect)
         }
@@ -166,9 +166,9 @@ private struct SSHHostSheet: View {
                 .font(.passMono(.callout)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
-                .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
+                .passCard(radius: 8)
             Text("Saves the public key to ~/.ssh/vaultspec and copies these lines. Paste them above “Host *” in ~/.ssh/config.")
-                .font(.pass(.callout)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.pass(.callout)).foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             if let message { Text(message).font(.pass(.callout)) }
             HStack {
                 Spacer()
@@ -180,7 +180,7 @@ private struct SSHHostSheet: View {
                         message = "Saved, and the lines are copied."
                     } catch { message = error.localizedDescription }
                 }
-                .keyboardShortcut(.defaultAction)
+                .passPrimary().keyboardShortcut(.defaultAction)
                 .disabled(snippet == nil)
             }
         }

@@ -15,12 +15,12 @@ struct BrowserExtensionsPane: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Connect browser extensions")
                         Text("Unlock the VaultSpec Pass extension with Touch ID or your Mac password, and lock it when Pass locks.")
-                            .font(.pass(.callout)).foregroundStyle(.secondary)
+                            .font(.pass(.callout)).foregroundStyle(Color.passMuted)
                     }
                 }
                 if browser.enabled {
                     if let error = browser.error {
-                        Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                        Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger)
                     }
                     LabeledContent("Set up for") {
                         Text(browser.installedIn.isEmpty ? "Safari" : (browser.installedIn + ["Safari"]).joined(separator: ", "))
@@ -29,13 +29,13 @@ struct BrowserExtensionsPane: View {
                 }
             } footer: {
                 Text("In the extension, choose Connect to VaultSpec Pass. Pass shows a code: connect only if the browser shows the same one. Each unlock asks you again.")
-                    .font(.pass(.callout)).foregroundStyle(.secondary)
+                    .font(.pass(.callout)).foregroundStyle(Color.passMuted)
             }
 
             if browser.enabled {
                 Section("Connected Browsers") {
                     if browser.pairings.isEmpty {
-                        Text("None yet.").foregroundStyle(.secondary)
+                        Text("None yet.").foregroundStyle(Color.passMuted)
                     }
                     ForEach(browser.pairings) { pairing in
                         LabeledContent {
@@ -44,14 +44,14 @@ struct BrowserExtensionsPane: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pairing.browser)
                                 Text("\(pairing.code) · connected \(pairing.paired.formatted(date: .abbreviated, time: .omitted))")
-                                    .font(.pass(.callout).monospacedDigit()).foregroundStyle(.secondary)
+                                    .font(.pass(.callout).monospacedDigit()).foregroundStyle(Color.passMuted)
                             }
                         }
                     }
                 }
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .confirmationDialog("Remove \(removing?.browser ?? "this browser")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button("Remove", role: .destructive) { if let removing { browser.remove(removing) } }
         } message: {

@@ -90,7 +90,7 @@ extension ItemType {
     var glyph: PassGlyph { .icon(icon) }
 
     /// One ink for every type, as in the rest of VaultSpec (the web app and Android match).
-    var tint: Color { .secondary }
+    var tint: Color { .passMuted }
 
     var plural: String {
         switch self {

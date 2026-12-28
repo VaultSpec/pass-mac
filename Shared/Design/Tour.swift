@@ -206,7 +206,7 @@ struct TourOverlay: View {
                         Text(last ? "Done" : i == 0 ? "Show Me" : "Next").frame(maxWidth: .infinity)
                     }
                     .controlSize(.large)
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.glassProminent).tint(Ember)
                     .keyboardShortcut(.defaultAction)
                     #else
                     if i > 0 {

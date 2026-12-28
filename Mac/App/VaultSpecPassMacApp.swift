@@ -12,6 +12,7 @@ struct VaultSpecPassMacApp: App {
         Window("VaultSpec Pass", id: MainWindowOpener.id) {
             MacRootView()
                 .font(.pass(.body))
+                .tint(.passLink)
                 .environment(services.store)
                 .environment(services.locker)
                 .environment(services.agent)
@@ -34,6 +35,7 @@ struct VaultSpecPassMacApp: App {
         WindowGroup("Item", id: ItemWindow.id, for: String.self) { $id in
             ItemWindow(itemID: id)
                 .font(.pass(.body))
+                .tint(.passLink)
                 .environment(services.store)
                 .environment(services.agent)
         }
@@ -45,6 +47,7 @@ struct VaultSpecPassMacApp: App {
         Settings {
             MacSettingsView()
                 .font(.pass(.body))
+                .tint(.passLink)
                 .environment(services.store)
                 .environment(services.locker)
                 .environment(services.agent)

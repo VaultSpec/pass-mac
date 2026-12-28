@@ -27,7 +27,7 @@ struct TwoFactorSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             content
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.pass(.callout))
+                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.passDanger).font(.pass(.callout))
             }
             buttons
         }
@@ -46,7 +46,7 @@ struct TwoFactorSheet: View {
         if let codes {
             Text("Save Your Recovery Codes").font(.passTitle(.title2))
             Text("If you lose your authenticator, each code signs you in once. They're shown only now.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
             Grid(alignment: .leading, horizontalSpacing: 32, verticalSpacing: 8) {
                 ForEach(Array(stride(from: 0, to: codes.count, by: 2)), id: \.self) { i in
                     GridRow {
@@ -59,34 +59,34 @@ struct TwoFactorSheet: View {
             .textSelection(.enabled)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+            .passCard(radius: 10)
         } else if let state {
             if state.totp { manage(state) } else if let setup { scan(setup) } else { choose }
         } else {
             Text("Two-Step Sign-In").font(.passTitle(.title2))
-            if let loadError { Text(loadError).foregroundStyle(.secondary) } else { ProgressView().controlSize(.small) }
+            if let loadError { Text(loadError).foregroundStyle(Color.passMuted) } else { ProgressView().controlSize(.small) }
         }
     }
 
     @ViewBuilder private var choose: some View {
         Text("Set Up an Authenticator App").font(.passTitle(.title2))
         Text("Once this is on, signing in to VaultSpec Pass asks for your authenticator as well as your password, instead of a code sent to your email. VaultSpec Authenticator keeps signing in with emailed codes.")
-            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
         Form {
             Picker("App", selection: $method) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("VaultSpec Authenticator")
-                    Text("Approve sign-ins with a tap on your phone, or use its codes.").font(.pass(.caption)).foregroundStyle(.secondary)
+                    Text("Approve sign-ins with a tap on your phone, or use its codes.").font(.pass(.caption)).foregroundStyle(Color.passMuted)
                 }.tag("vaultspec")
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Another authenticator app")
-                    Text("Google Authenticator, 1Password and others. You'll type a 6-digit code.").font(.pass(.caption)).foregroundStyle(.secondary)
+                    Text("Google Authenticator, 1Password and others. You'll type a 6-digit code.").font(.pass(.caption)).foregroundStyle(Color.passMuted)
                 }.tag("other")
             }
             .pickerStyle(.radioGroup)
             SecureField("Account password", text: $password).textContentType(.password)
         }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .scrollDisabled(true)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -104,22 +104,22 @@ struct TwoFactorSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text(scanned ? "Scanned. Turning it on…" : "Waiting for your phone to scan…").foregroundStyle(.secondary)
+                        Text(scanned ? "Scanned. Turning it on…" : "Waiting for your phone to scan…").foregroundStyle(Color.passMuted)
                     }
                     .padding(.top, 4)
                 } else {
-                    Text("Can't scan? Enter this key:").foregroundStyle(.secondary)
+                    Text("Can't scan? Enter this key:").foregroundStyle(Color.passMuted)
                     Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(setup.secret, forType: .string)
                     } label: {
                         Label(grouped(setup.secret), systemImage: "doc.on.doc").font(.passMono(.body))
                     }
-                    .buttonStyle(.link)
+                    .passLinkButton()
                     .help("Copy key")
-                    Text("Time-based · 6 digits · 30 seconds").font(.pass(.caption)).foregroundStyle(.secondary)
+                    Text("Time-based · 6 digits · 30 seconds").font(.pass(.caption)).foregroundStyle(Color.passMuted)
                     Text("Use an app on a device you'll always have. Don't keep it only in Pass: you'd need this code to sign in to Pass.")
-                        .font(.pass(.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.pass(.caption)).foregroundStyle(Color.passMuted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .font(.pass(.callout))
@@ -131,11 +131,11 @@ struct TwoFactorSheet: View {
                     .textContentType(.oneTimeCode)
                     .onSubmit(enable)
             }
-            .formStyle(.grouped)
+            .formStyle(.pass)
             .scrollDisabled(true)
             .fixedSize(horizontal: false, vertical: true)
         } else {
-            Button("Not signed in on the phone? Enter the code instead") { typeCode = true }.buttonStyle(.link)
+            Button("Not signed in on the phone? Enter the code instead") { typeCode = true }.passLinkButton()
         }
     }
 
@@ -144,10 +144,10 @@ struct TwoFactorSheet: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Authenticator app on" + (since(state).map { " since \($0)" } ?? "")).font(.pass(.headline, weight: .semibold))
-                Text(detail(state)).font(.pass(.callout)).foregroundStyle(.secondary)
+                Text(detail(state)).font(.pass(.callout)).foregroundStyle(Color.passMuted)
             }
         } icon: {
-            Image(systemName: "checkmark.shield.fill").foregroundStyle(.green).font(.title2)
+            Image(systemName: "checkmark.shield.fill").foregroundStyle(Color.passSuccess).font(.title2)
         }
         Form { Section {
             Picker("Action", selection: $turnOff) {
@@ -161,9 +161,9 @@ struct TwoFactorSheet: View {
         } footer: {
             Text(turnOff ? "Sign-in will go back to codes sent to your email."
                          : "Your current recovery codes stop working and you get ten new ones.")
-                .font(.pass(.callout)).foregroundStyle(.secondary)
+                .font(.pass(.callout)).foregroundStyle(Color.passMuted)
         } }
-        .formStyle(.grouped)
+        .formStyle(.pass)
         .scrollDisabled(true)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -178,24 +178,24 @@ struct TwoFactorSheet: View {
                     NSPasteboard.general.setString(codes.joined(separator: "\n"), forType: .string)
                 }
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }.passPrimary().keyboardShortcut(.defaultAction)
             } else {
                 Spacer()
                 if working { ProgressView().controlSize(.small) }
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 if let state, state.totp {
                     Button(turnOff ? "Turn Off" : "Get New Codes", role: turnOff ? .destructive : nil, action: manageSubmit)
-                        .keyboardShortcut(.defaultAction)
+                        .passPrimary(destructive: turnOff).keyboardShortcut(.defaultAction)
                         .disabled(password.isEmpty || code.trimmingCharacters(in: .whitespaces).isEmpty || working)
                 } else if let setup {
                     if setup.method != "vaultspec" || typeCode {
                         Button("Turn On", action: enable)
-                            .keyboardShortcut(.defaultAction)
+                            .passPrimary().keyboardShortcut(.defaultAction)
                             .disabled(code.filter(\.isNumber).count != 6 || working)
                     }
                 } else if state != nil {
                     Button("Continue", action: start)
-                        .keyboardShortcut(.defaultAction)
+                        .passPrimary().keyboardShortcut(.defaultAction)
                         .disabled(password.isEmpty || working)
                 }
             }

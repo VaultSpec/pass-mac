@@ -24,6 +24,7 @@ struct MacItemDetail: View {
                     ItemIcon(payload: p, size: 64)
                     Text(p.displayTitle)
                         .font(.passTitle(.title))
+                        .foregroundStyle(Color.passText)
                         .multilineTextAlignment(.center)
                         .textSelection(.enabled)
                     HStack(spacing: 6) {
@@ -35,7 +36,7 @@ struct MacItemDetail: View {
                         }
                     }
                     .font(.pass(.callout, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.passMuted)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -44,9 +45,9 @@ struct MacItemDetail: View {
                         Button { toggleFavorite() } label: {
                             Image(systemName: p.favorite ? "star.fill" : "star")
                                 .font(.title3)
-                                .foregroundStyle(p.favorite ? AnyShapeStyle(Favorite) : AnyShapeStyle(.secondary))
+                                .foregroundStyle(p.favorite ? AnyShapeStyle(Color.passFavorite) : AnyShapeStyle(Color.passMuted))
                         }
-                        .buttonStyle(.borderless)
+                        .passLinkButton()
                         .help(p.favorite ? "Remove from Favorites" : "Add to Favorites")
                     }
                 }
@@ -63,7 +64,7 @@ struct MacItemDetail: View {
                                  secret: false, style: .website) {
                             if let link = websiteURL(url) {
                                 Button { NSWorkspace.shared.open(link) } label: { Image(systemName: "arrow.up.forward.square") }
-                                    .buttonStyle(.borderless)
+                                    .passLinkButton()
                                     .help("Open in your browser")
                             }
                         }
@@ -80,7 +81,7 @@ struct MacItemDetail: View {
                 Section {
                     ForEach(p.passkeys) { key in
                         LabeledContent {
-                            Text(key.rpID).foregroundStyle(.secondary)
+                            Text(key.rpID).foregroundStyle(Color.passMuted)
                         } label: {
                             Label(key.userDisplayName.isEmpty ? (key.userName.isEmpty ? "Passkey" : key.userName)
                                   : key.userDisplayName, systemImage: "person.badge.key")
@@ -103,7 +104,7 @@ struct MacItemDetail: View {
                     ForEach(p.attachments) { file in
                         LabeledContent {
                             HStack {
-                                Text(formatBytes(file.size)).foregroundStyle(.secondary)
+                                Text(formatBytes(file.size)).foregroundStyle(Color.passMuted)
                                 if opening == file.id { ProgressView().controlSize(.small) }
                                 Button("Quick Look") { open(file) { preview = $0 } }
                                 Button("Save…") { open(file) { save($0, name: file.name) } }
@@ -126,13 +127,13 @@ struct MacItemDetail: View {
             }
 
             if let error {
-                Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(Color.passDanger) }
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.passCards)
         .font(.pass(.body))
         .quickLookPreview($preview)
-        .sheet(item: $sharing) { AgentGrantEditor(grant: $0).environment(store).environment(AppServices.shared.control) }
+        .sheet(item: $sharing) { AgentGrantEditor(grant: $0).environment(store).environment(AppServices.shared.control).passSheet() }
         .toolbar {
             if AppServices.shared.control.enabled {
                 ToolbarItem {
@@ -277,6 +278,7 @@ struct FieldRow<Accessory: View>: View {
         StackedField(label: label, style: style) {
             Text(shown ? (display ?? value) : String(repeating: "•", count: min(14, max(8, value.count))))
                 .font(shown && monospaced ? .passMono(.body) : .pass(.body))
+                .foregroundStyle(Color.passText)
                 .textSelection(.enabled)
                 .lineLimit(6)
                 .privacySensitive(secret)
@@ -287,12 +289,12 @@ struct FieldRow<Accessory: View>: View {
                     Button { revealed.wrappedValue.toggle(); if revealed.wrappedValue { reportSecret(.viewed) } } label: {
                         Image(systemName: shown ? "eye.slash" : "eye")
                     }
-                    .buttonStyle(.borderless)
+                    .passLinkButton()
                     .help(shown ? "Conceal" : "Reveal")
                     .opacity(hovering || shown ? 1 : 0)
                 }
                 Button { copy() } label: { Image(systemName: "doc.on.doc") }
-                    .buttonStyle(.borderless)
+                    .passLinkButton()
                     .help("Copy \(label)")
                     .opacity(hovering ? 1 : 0)
             }

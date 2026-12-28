@@ -115,8 +115,8 @@ struct SharedView: View {
             if let toast { Toast(message: toast, symbol: "checkmark.circle.fill").padding(.bottom, 24) }
         }
         .task { await load() }
-        .sheet(item: $changing) { LinkTimeView(link: $0) }
-        .sheet(item: $vault, onDismiss: { Task { await load() } }) { SharingView(vault: $0) }
+        .sheet(item: $changing) { LinkTimeView(link: $0).passSheet() }
+        .sheet(item: $vault, onDismiss: { Task { await load() } }) { SharingView(vault: $0).passSheet() }
         .alert("Stop sharing \(ending.map(title) ?? "")?", isPresented: Binding(get: { ending != nil }, set: { if !$0 { ending = nil } }),
                presenting: ending) { link in
             Button("Stop Sharing", role: .destructive) { revoke(link, "No longer shared") }
